@@ -15,7 +15,10 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Netra AI needs access to your camera for face authentication."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,14 +27,18 @@
       },
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "package": "com.anonymous.nhaifrontend"
     },
     "plugins": [
       [
-        "expo-camera",
+        "react-native-vision-camera",
         {
-          "cameraPermission": "Allow NHAI APP to access your camera"
+          "cameraPermissionText": "Netra AI needs access to your camera for face authentication.",
+          "enableMicrophonePermission": false
         }
       ]
     ]
