@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SplashScreen from '../screens/SplashScreen';
-import DashboardScreen from '../screens/DashboardScreen';
+import MainTabs from './MainTabs';
 import ConsentScreen from '../screens/Enrollment/ConsentScreen';
 import EmployeeEnrollment from '../screens/Enrollment/EmployeeEnrollment';
 import CaptureFace from '../screens/Enrollment/CaptureFace';
@@ -25,7 +25,7 @@ export function AppNavigator() {
         }}
       >
         <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Consent" component={ConsentScreen} options={{ title: 'DPDP Consent Form' }} />
         <Stack.Screen name="EmployeeEnrollment" component={EmployeeEnrollment} options={{ title: 'Enrollment Details' }} />
         <Stack.Screen name="CaptureFace" component={CaptureFace} options={{ title: 'Face Enrollment Scan' }} />
