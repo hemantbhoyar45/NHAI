@@ -1,10 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 
 export default function CaptureFace({ route, navigation }: any) {
   const { empId, name } = route.params || { empId: 'NHAI-TEST', name: 'Demo Worker' };
   const [scanning, setScanning] = useState(false);
   const [scanText, setScanText] = useState('Position face inside the oval');
+  
+  const { hasPermission, requestPermission } = useCameraPermission();
+  const device = useCameraDevice('front');
+
+  useEffect(() => {
+    if (!hasPermission) requestPermission();
+  }, [hasPermission]);
 
   const startFaceScan = () => {
     setScanning(true);
@@ -25,13 +33,18 @@ export default function CaptureFace({ route, navigation }: any) {
     }, 3200);
   };
 
+  if (!device) return <Text>No Camera Device Found</Text>;
+
   return (
     <View style={styles.container}>
       <Text style={styles.instructions}>{scanText}</Text>
       
-      {/* Mock Camera Viewfinder */}
       <View style={styles.viewfinder}>
-        {/* Oval Overlay mask */}
+        <Camera
+          style={StyleSheet.absoluteFill}
+          device={device}
+          isActive={true}
+        />
         <View style={styles.ovalMask} />
         {scanning && <View style={styles.scanLine} />}
       </View>

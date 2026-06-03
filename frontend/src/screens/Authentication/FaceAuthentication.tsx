@@ -1,44 +1,103 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text } from 'react-native';
+import VisionCameraView from '../../components/VisionCameraView';
+import PipelineHUD from '../../components/PipelineHUD';
+import ErrorBoundary from '../../components/ErrorBoundary';
+import { modelManager } from '../../services/ml/ModelManager';
+import { useAuthPipelineStore } from '../../store/authPipelineStore';
+import { AttendanceLedger } from '../../features/ledger/AttendanceLedger';
 
-export default function FaceAuthentication({ navigation }: any) {
-  const [empId, setEmpId] = useState('');
+export default function FaceAuthentication({ route, navigation }: any) {
+  const { empId = 'NHAI-TEST-981' } = route?.params || {};
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [initError, setInitError] = useState<string | null>(null);
+  
+  // Listen to Trust Results
+  const trustResult = useAuthPipelineStore(state => state.trustResult);
+
+  useEffect(() => {
+    let mounted = true;
+    
+    const initModels = async () => {
+      try {
+        await modelManager.initialize();
+        if (mounted) setIsInitializing(false);
+      } catch (err) {
+        if (mounted) {
+          setInitError("Failed to load ML models. Ensure models are bundled.");
+          setIsInitializing(false);
+        }
+      }
+    };
+
+    initModels();
+    return () => { mounted = false; };
+  }, []);
+
+  // Ledger Writing Effect
+  useEffect(() => {
+    if (trustResult && trustResult.category === 'HIGH_TRUST') {
+      const commitAttendance = async () => {
+        try {
+          // Dummy Offline GPS location for now
+          const geo = { lat: 28.7041, lng: 77.1025, accuracy: 10 };
+          await AttendanceLedger.writeSecureRecord(empId, trustResult, geo);
+          
+          // Delay to let worker see the success HUD before popping
+          setTimeout(() => {
+            navigation.navigate('Main', { screen: 'History' });
+            useAuthPipelineStore.getState().reset();
+          }, 1500);
+        } catch (e) {
+          console.error("Ledger Commit Failed", e);
+        }
+      };
+      commitAttendance();
+    }
+  }, [trustResult, navigation, empId]);
+
+  if (isInitializing) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#6366f1" />
+        <Text style={styles.loadingText}>Initializing Neural Engine...</Text>
+      </View>
+    );
+  }
+
+  if (initError) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={{color: '#ef4444'}}>{initError}</Text>
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>1:1 Verification</Text>
-      <Text style={styles.subtitle}>Enter Employee ID to verify identity offline.</Text>
-
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Employee ID</Text>
-        <TextInput 
-          style={styles.input} 
-          placeholder="e.g. NHAI-2026-981" 
-          placeholderTextColor="#475569"
-          value={empId}
-          onChangeText={setEmpId}
-        />
+    <ErrorBoundary>
+      <View style={styles.container}>
+        <VisionCameraView />
+        <PipelineHUD />
       </View>
-
-      <TouchableOpacity 
-        style={[styles.btn, !empId && styles.btnDisabled]}
-        disabled={!empId}
-        onPress={() => navigation.navigate('Liveness', { empId })}
-      >
-        <Text style={styles.btnText}>Proceed to Scan</Text>
-      </TouchableOpacity>
-    </View>
+    </ErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 20, justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#ffffff', marginBottom: 6 },
-  subtitle: { fontSize: 13, color: '#94a3b8', marginBottom: 25 },
-  formGroup: { marginBottom: 20 },
-  label: { fontSize: 13, color: '#cbd5e1', fontWeight: '600', marginBottom: 8 },
-  input: { backgroundColor: '#1e293b', color: '#ffffff', borderRadius: 8, padding: 12, borderWidth: 1, borderColor: '#334155', fontSize: 14 },
-  btn: { backgroundColor: '#10b981', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-  btnDisabled: { backgroundColor: '#334155', opacity: 0.6 },
-  btnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' }
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  loadingContainer: {
+    flex: 1, 
+    backgroundColor: '#0f172a',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  loadingText: {
+    color: '#94a3b8',
+    marginTop: 15,
+    fontSize: 16,
+    fontWeight: '600'
+  }
 });
