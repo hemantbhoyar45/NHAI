@@ -5,7 +5,8 @@ import OverviewPage from './pages/OverviewPage';
 import AttendancePage from './pages/AttendancePage';
 import TrustPage from './pages/TrustPage';
 import AuditPage from './pages/AuditPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+import FraudAlertsPage from './pages/FraudAlertsPage';
+import { WorkforceInsightsPage, ReportsPage, SettingsPage } from './pages/Phase2Pages';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('overview');
@@ -22,10 +23,13 @@ export default function App() {
       case 'audit':
         return <AuditPage />;
       case 'fraud':
+        return <FraudAlertsPage />;
       case 'workforce':
+        return <WorkforceInsightsPage />;
       case 'reports':
+        return <ReportsPage />;
       case 'settings':
-        return <PlaceholderPage tab={currentTab} />;
+        return <SettingsPage />;
       default:
         return <OverviewPage />;
     }

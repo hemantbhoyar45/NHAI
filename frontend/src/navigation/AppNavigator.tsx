@@ -7,6 +7,7 @@ import ConsentScreen from '../screens/Enrollment/ConsentScreen';
 import EmployeeEnrollment from '../screens/Enrollment/EmployeeEnrollment';
 import CaptureFace from '../screens/Enrollment/CaptureFace';
 import FaceAuthentication from '../screens/Authentication/FaceAuthentication';
+import ActiveChallengeScreen from '../screens/Authentication/ActiveChallengeScreen';
 import LivenessScreen from '../screens/Authentication/LivenessScreen';
 import TrustScoreScreen from '../screens/Authentication/TrustScoreScreen';
 import AttendanceHistory from '../screens/Attendance/AttendanceHistory';
@@ -30,6 +31,7 @@ export function AppNavigator() {
         <Stack.Screen name="EmployeeEnrollment" component={EmployeeEnrollment} options={{ title: 'Enrollment Details' }} />
         <Stack.Screen name="CaptureFace" component={CaptureFace} options={{ title: 'Face Enrollment Scan' }} />
         <Stack.Screen name="FaceAuth" component={FaceAuthentication} options={{ title: 'Face Scan Attendance' }} />
+        <Stack.Screen name="ActiveChallenge" component={ActiveChallengeScreen} options={{ title: 'Active Verification' }} />
         <Stack.Screen name="Liveness" component={LivenessScreen} options={{ title: 'Liveness Verification' }} />
         <Stack.Screen name="TrustScore" component={TrustScoreScreen} options={{ title: 'Trust Score Result' }} />
         <Stack.Screen name="AttendanceHistory" component={AttendanceHistory} options={{ title: 'Offline Ledger History' }} />

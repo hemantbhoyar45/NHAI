@@ -1,7 +1,7 @@
 from typing import List
 from app.schemas import SyncRequest, SyncResponse
 from app.repositories.sync_repo import SyncRepository
-from app.services.ledger_verifier import LedgerVerifier
+from app.services.ledger_verifier import LedgerVerifierService
 from app.utils import logger
 
 
@@ -21,7 +21,7 @@ class SyncService:
         logger.info(f"Ingesting sync batch from device {request.device_id} with {len(request.records)} records")
 
         # 1. Cryptographic chain verification
-        chain_valid = LedgerVerifier.verify_chain(request.records)
+        chain_valid = LedgerVerifierService.verify_chain(request.records)
         
         verified_ids = []
         rejected_ids = []

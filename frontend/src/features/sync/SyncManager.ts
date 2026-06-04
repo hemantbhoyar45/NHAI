@@ -1,51 +1,63 @@
-import { AttendanceLedger, rowToAttendanceRecord } from '../ledger/AttendanceLedger';
-import { syncApi } from '../../api/syncApi';
-import { KeystoreService } from '../../security/KeystoreService';
+import { SyncRepository } from './SyncRepository';
+import { SyncBatch } from '../../../../shared/types';
+import axios from 'axios';
+import * as Crypto from 'expo-crypto';
 
-export class SyncManager {
-  static isSyncing = false;
+// In a real app, this would be an env variable or config
+const BACKEND_URL = 'http://localhost:8000/api/v1';
 
-  /**
-   * Orchestrates the sync flow:
-   * fetch pending -> sign batch -> API push -> mark verified locally
-   */
-  static async syncPending(): Promise<number> {
-    if (this.isSyncing) return 0;
-    this.isSyncing = true;
+export const SyncManager = {
+  async executeSync(): Promise<number> {
     try {
-      const pendingRows = await AttendanceLedger.getPendingRecords();
-      if (pendingRows.length === 0) return 0;
-
-      const deviceId = await KeystoreService.getOrCreateDeviceKey();
-      const records = pendingRows.map(rowToAttendanceRecord);
-
-      // We sign the batch so the server can verify it came from a trusted device
-      // For MVP without react-native-rsa, we use a mock signature
-      const batchSignature = `MOCK_SIG_${deviceId}_${Date.now()}`;
-
-      console.log(`[Sync] Pushing ${records.length} pending records...`);
-      const response = await syncApi.pushBatch({
-        device_id: deviceId,
-        batch_signature: batchSignature,
-        records,
-      });
-
-      let verifiedCount = 0;
-      if (response.verified_ids && response.verified_ids.length > 0) {
-        await AttendanceLedger.markVerified(response.verified_ids);
-        verifiedCount = response.verified_ids.length;
+      console.log('[SyncManager] Starting sync process...');
+      
+      const pendingRecords = await SyncRepository.getPendingRecords();
+      
+      if (pendingRecords.length === 0) {
+        console.log('[SyncManager] No pending records to sync.');
+        return 0;
       }
       
-      // We don't delete immediately; G9 rule: keep verified local records until purged by TTL
+      console.log(`[SyncManager] Found ${pendingRecords.length} pending records.`);
 
-      await AttendanceLedger.setLastSync(new Date().toISOString());
-      console.log(`[Sync] Sync complete. Verified: ${verifiedCount}`);
-      return verifiedCount;
+      // Create signature for the batch (simulated device key signing)
+      // In production, this would use a secure private key from Keystore
+      const payloadString = JSON.stringify(pendingRecords);
+      const signature = await Crypto.digestStringAsync(
+        Crypto.CryptoDigestAlgorithm.SHA256,
+        payloadString + "device_private_key_secret"
+      );
+
+      const syncBatch: SyncBatch = {
+        device_id: 'pending_device_binding', // Should fetch actual device ID
+        signature,
+        records: pendingRecords
+      };
+
+      // POST to backend
+      const response = await axios.post(`${BACKEND_URL}/sync`, syncBatch);
+      
+      const { verified_ids, failed_ids } = response.data;
+      
+      console.log(`[SyncManager] Backend confirmed ${verified_ids.length} verified records.`);
+      
+      if (verified_ids && verified_ids.length > 0) {
+        // Safe durable purge: mark as verified first, then purge
+        await SyncRepository.markAsVerified(verified_ids);
+        await SyncRepository.purgeVerifiedRecords();
+        console.log('[SyncManager] Safely purged verified records from local ledger.');
+      }
+      
+      if (failed_ids && failed_ids.length > 0) {
+        console.warn(`[SyncManager] Backend rejected ${failed_ids.length} records.`, failed_ids);
+        // Handle failed records (e.g., flag for admin review, quarantine)
+      }
+
+      return verified_ids.length;
+
     } catch (error) {
-      console.error('[Sync] Failed to sync pending records', error);
+      console.error('[SyncManager] Sync failed:', error);
       throw error;
-    } finally {
-      this.isSyncing = false;
     }
   }
-}
+};

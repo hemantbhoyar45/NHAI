@@ -17,12 +17,12 @@ export const TRUST_BANDS = {
   REJECT: 0,
 } as const;
 
-/** MVP weights (§11 table). w_behavior = 0 until Phase 2. */
+/** MVP weights (§11 table). Phase 2 weights applied. */
 export const TRUST_WEIGHTS = {
-  FACE: 0.45,
-  LIVENESS: 0.35,
-  DEVICE: 0.20,
-  BEHAVIOR: 0.0,    // Phase 2: set to 0.15 and renormalize FACE/LIVENESS/DEVICE
+  FACE: 0.40,
+  LIVENESS: 0.30,
+  DEVICE: 0.15,
+  BEHAVIOR: 0.15,
 } as const;
 
 /** EdgeFace cosine similarity threshold (§7.4). Re-tune on held-out set. */
