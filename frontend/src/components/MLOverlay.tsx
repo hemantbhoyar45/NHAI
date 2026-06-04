@@ -20,7 +20,7 @@ export default function MLOverlay({ faceBox, isAligned, spoofProbability }: MLOv
   // Reanimated style for the dynamic bounding box
   const animatedBoxStyle = useAnimatedStyle(() => {
     // Determine color based on alignment and spoof
-    let borderColor = '#6366f1'; // Indigo (Scanning)
+    let borderColor = '#2563eb'; // Blue (Scanning)
     
     if (isAligned.value) {
       if (spoofProbability.value > 0.5) { // Assuming > 0.5 is spoof
@@ -54,7 +54,7 @@ export default function MLOverlay({ faceBox, isAligned, spoofProbability }: MLOv
           cy={SCREEN_HEIGHT / 2.5} 
           rx={SCREEN_WIDTH * 0.35} 
           ry={SCREEN_HEIGHT * 0.25} 
-          stroke="#94a3b8" 
+          stroke="#bfdbfe" 
           strokeWidth="3" 
           strokeDasharray="10, 10"
           fill="none" 

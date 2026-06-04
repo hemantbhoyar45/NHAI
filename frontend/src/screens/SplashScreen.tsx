@@ -23,11 +23,11 @@ export default function SplashScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffffff' },
   logoContainer: { alignItems: 'center', marginBottom: 8 },
-  logoText: { fontSize: 36, fontWeight: '900', color: '#ffffff', letterSpacing: 2 },
-  accentLine: { height: 4, width: 80, backgroundColor: '#6366f1', marginTop: 10, borderRadius: 2 },
-  subtitle: { fontSize: 15, color: '#94a3b8', fontStyle: 'italic', letterSpacing: 1 },
+  logoText: { fontSize: 36, fontWeight: '900', color: '#1e293b', letterSpacing: 2 },
+  accentLine: { height: 4, width: 80, backgroundColor: '#2563eb', marginTop: 10, borderRadius: 2 },
+  subtitle: { fontSize: 15, color: '#64748b', fontStyle: 'italic', letterSpacing: 1 },
   loader: { marginTop: 40 },
-  footerText: { position: 'absolute', bottom: 30, fontSize: 12, color: '#475569', letterSpacing: 1 }
+  footerText: { position: 'absolute', bottom: 30, fontSize: 12, color: '#94a3b8', letterSpacing: 1 }
 });

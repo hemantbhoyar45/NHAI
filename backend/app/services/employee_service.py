@@ -1,9 +1,7 @@
 from typing import List, Optional
-from datetime import datetime
 
 from app.repositories.employee_repo import EmployeeRepository
-from app.schemas.enrollment import EnrollmentPayload
-from app.schemas.shared_contracts import EmployeeSchema
+from app.schemas.employee_schema import EnrollRequest, EnrollResponse, EmployeeResponse
 from app.utils import logger
 
 
@@ -15,44 +13,49 @@ class EmployeeService:
     def __init__(self, repo: EmployeeRepository):
         self._repo = repo
 
-    def enroll(self, data: EnrollmentPayload) -> EmployeeSchema:
-        """Enroll a new employee and register their device."""
-        logger.info(f"Enrolling employee: {data.employee.employee_id}")
-        
-        emp_dict = data.employee.model_dump()
-        # DynamoDB uses strings for datetimes, Pydantic handles datetimes
+    def enroll(self, data: EnrollRequest) -> EnrollResponse:
+        """Enroll a new employee and register their device.
+
+        G7: the 512-d face_embedding never leaves the device, so it is never
+        stored here — only the employee metadata and device binding are persisted.
+        """
+        logger.info(f"Enrolling employee: {data.employee_id}")
+
         emp_item = {
-            "employee_id": emp_dict["employee_id"],
-            "name": emp_dict["name"],
-            "face_embedding": emp_dict["face_embedding"],
-            "embedding_version": emp_dict["embedding_version"],
-            "enrolled_at": emp_dict["enrolled_at"].isoformat(),
-            "consent_at": emp_dict["consent_at"].isoformat(),
-            "status": emp_dict["status"]
+            "employee_id": data.employee_id,
+            "name": data.name,
+            "embedding_version": data.embedding_version,
+            "enrolled_at": data.enrolled_at,
+            "consent_at": data.consent_at,
+            "status": "active",
         }
         self._repo.put_employee(emp_item)
-        
-        dev_dict = data.device.model_dump()
+
         dev_item = {
-            "device_id": dev_dict["device_id"],
-            "employee_id": dev_dict["employee_id"],
-            "platform": dev_dict["platform"],
-            "public_key": dev_dict["public_key"],
-            "registered_at": dev_dict["registered_at"].isoformat()
+            "device_id": data.device_id,
+            "employee_id": data.employee_id,
+            "platform": data.platform,
+            "public_key": data.public_key,
+            "registered_at": data.enrolled_at,
         }
         self._repo.put_device(dev_item)
-        
-        return data.employee
 
-    def get_employee(self, employee_id: str) -> Optional[EmployeeSchema]:
+        return EnrollResponse(
+            employee_id=data.employee_id,
+            device_id=data.device_id,
+            status="active",
+            enrolled_at=data.enrolled_at,
+        )
+
+    def get_employee(self, employee_id: str) -> Optional[EmployeeResponse]:
         """Fetch a specific employee."""
         item = self._repo.get_employee(employee_id)
         if not item:
             return None
-            
-        return EmployeeSchema(**item)
 
-    def list_employees(self) -> List[EmployeeSchema]:
+        return EmployeeResponse(**item)
+
+    def list_employees(self) -> List[EmployeeResponse]:
         """List all active employees."""
         items = self._repo.scan_by_status("active")
-        return [EmployeeSchema(**item) for item in items]
+        return [EmployeeResponse(**item) for item in items]

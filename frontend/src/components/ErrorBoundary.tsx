@@ -48,7 +48,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -60,12 +60,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   message: {
-    color: '#94a3b8',
+    color: '#64748b',
     textAlign: 'center',
     marginBottom: 30,
   },
   retryButton: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#2563eb',
     paddingHorizontal: 30,
     paddingVertical: 12,
     borderRadius: 8,

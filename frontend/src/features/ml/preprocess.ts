@@ -99,6 +99,83 @@ export function rotateSquareCwChw(
   return out;
 }
 
+// Canonical ArcFace 5-point template (112x112). We align using the two eyes,
+// which yields a robust similarity transform (scale + roll + translation).
+const ARC_LEFT_EYE = { x: 38.2946, y: 51.6963 };
+const ARC_RIGHT_EYE = { x: 73.5318, y: 51.5014 };
+
+/**
+ * Warps an upright face image so the eyes land on the canonical ArcFace
+ * positions, producing a `outSize`x`outSize` CHW BGR tensor normalized to
+ * [-1,1] — the input EdgeFace expects.
+ *
+ * EdgeFace (ArcFace family) is trained on faces aligned by a 5-point similarity
+ * transform; feeding it a raw bounding-box crop makes embeddings dominated by
+ * pose/lighting/background, so different identities score high cosine. This
+ * alignment restores discriminability.
+ *
+ * @param srcUp   upright HWC BGR image in [0,1], srcSize x srcSize
+ * @param leftEye/rightEye  eye coords in srcUp pixel space
+ */
+export function alignFaceChw(
+  srcUp: Float32Array | number[],
+  srcSize: number,
+  outSize: number,
+  leftEye: { x: number; y: number },
+  rightEye: { x: number; y: number },
+): Float32Array {
+  'worklet';
+  const scaleOut = outSize / 112;
+  const ldX = ARC_LEFT_EYE.x * scaleOut, ldY = ARC_LEFT_EYE.y * scaleOut;
+  const rdX = ARC_RIGHT_EYE.x * scaleOut, rdY = ARC_RIGHT_EYE.y * scaleOut;
+
+  // Similarity transform src -> dst from the two eye correspondences.
+  const dxs = rightEye.x - leftEye.x, dys = rightEye.y - leftEye.y;
+  const dxd = rdX - ldX, dyd = rdY - ldY;
+  const srcDist = Math.sqrt(dxs * dxs + dys * dys) || 1e-6;
+  const dstDist = Math.sqrt(dxd * dxd + dyd * dyd);
+  const s = dstDist / srcDist;
+  const ang = Math.atan2(dyd, dxd) - Math.atan2(dys, dxs);
+  const cosT = Math.cos(ang), sinT = Math.sin(ang);
+  // t = Ld - s*R*Ls
+  const tX = ldX - s * (cosT * leftEye.x - sinT * leftEye.y);
+  const tY = ldY - s * (sinT * leftEye.x + cosT * leftEye.y);
+  const invS = 1 / s;
+
+  const area = outSize * outSize;
+  const out = new Float32Array(3 * area);
+  const maxIdx = srcSize - 1;
+
+  for (let yo = 0; yo < outSize; yo++) {
+    for (let xo = 0; xo < outSize; xo++) {
+      // Inverse-map output pixel to source: src = (1/s) * R^T * (dst - t).
+      const ex = xo - tX, ey = yo - tY;
+      const sx = invS * (cosT * ex + sinT * ey);
+      const sy = invS * (-sinT * ex + cosT * ey);
+
+      let b = 0, g = 0, r = 0;
+      if (sx >= 0 && sy >= 0 && sx <= maxIdx && sy <= maxIdx) {
+        const x0 = Math.floor(sx), y0 = Math.floor(sy);
+        const x1 = Math.min(x0 + 1, maxIdx), y1 = Math.min(y0 + 1, maxIdx);
+        const fx = sx - x0, fy = sy - y0;
+        const i00 = (y0 * srcSize + x0) * 3, i10 = (y0 * srcSize + x1) * 3;
+        const i01 = (y1 * srcSize + x0) * 3, i11 = (y1 * srcSize + x1) * 3;
+        const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy, w11 = fx * fy;
+        b = srcUp[i00] * w00 + srcUp[i10] * w10 + srcUp[i01] * w01 + srcUp[i11] * w11;
+        g = srcUp[i00 + 1] * w00 + srcUp[i10 + 1] * w10 + srcUp[i01 + 1] * w01 + srcUp[i11 + 1] * w11;
+        r = srcUp[i00 + 2] * w00 + srcUp[i10 + 2] * w10 + srcUp[i01 + 2] * w01 + srcUp[i11 + 2] * w11;
+      }
+      // CHW layout, signed [-1,1] to match EdgeFace's expected input.
+      const plane = yo * outSize + xo;
+      out[plane] = b * 2 - 1;
+      out[area + plane] = g * 2 - 1;
+      out[2 * area + plane] = r * 2 - 1;
+    }
+  }
+  return out;
+}
+
 /**
  * Numerically stable 3-class softmax. SilentFace outputs raw logits [fake_a,
  * real, fake_b]; index 1 is the "real / live" class.

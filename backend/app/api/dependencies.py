@@ -21,6 +21,10 @@ from app.services.fraud_service import FraudService
 from app.services.anomaly_service import AnomalyService
 from app.services.identity_profile_service import IdentityProfileService
 
+def get_attendance_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> AttendanceRepository:
+    return AttendanceRepository(db)
+
+
 def get_fraud_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> FraudRepository:
     return FraudRepository(db)
 
@@ -35,28 +39,16 @@ def get_identity_profile_service(repo: IdentityProfileRepository = Depends(get_i
 
 def get_fraud_service(
     repo: FraudRepository = Depends(get_fraud_repo),
-    anomaly_service: AnomalyService = Depends(get_anomaly_service)
+    anomaly_service: AnomalyService = Depends(get_anomaly_service),
+    attendance_repo: AttendanceRepository = Depends(get_attendance_repo),
 ) -> FraudService:
-    return FraudService(repo, anomaly_service)
+    return FraudService(repo, anomaly_service, attendance_repo)
 
 def get_trust_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> TrustRepository:
     return TrustRepository(db)
 
 def get_trust_recorder(repo: TrustRepository = Depends(get_trust_repo)) -> TrustRecorderService:
     return TrustRecorderService(repo)
-
-def get_ledger_verifier(
-    att_repo: AttendanceRepository = Depends(get_attendance_repo),
-    emp_repo: EmployeeRepository = Depends(get_employee_repo),
-    trust_rec: TrustRecorderService = Depends(get_trust_recorder),
-    fraud_service: FraudService = Depends(get_fraud_service),
-    identity_profile_service: IdentityProfileService = Depends(get_identity_profile_service)
-) -> LedgerVerifierService:
-    return LedgerVerifierService(att_repo, emp_repo, trust_rec, fraud_service, identity_profile_service)
-
-def get_attendance_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> AttendanceRepository:
-    return AttendanceRepository(db)
-
 
 def get_attendance_service(repo: AttendanceRepository = Depends(get_attendance_repo)) -> AttendanceService:
     return AttendanceService(repo)
@@ -82,4 +74,13 @@ def get_audit_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> AuditRepo
 
 def get_audit_service(repo: AuditRepository = Depends(get_audit_repo)) -> AuditService:
     return AuditService(repo)
+
+def get_ledger_verifier(
+    att_repo: AttendanceRepository = Depends(get_attendance_repo),
+    emp_repo: EmployeeRepository = Depends(get_employee_repo),
+    trust_rec: TrustRecorderService = Depends(get_trust_recorder),
+    fraud_service: FraudService = Depends(get_fraud_service),
+    identity_profile_service: IdentityProfileService = Depends(get_identity_profile_service)
+) -> LedgerVerifierService:
+    return LedgerVerifierService(att_repo, emp_repo, trust_rec, fraud_service, identity_profile_service)
 

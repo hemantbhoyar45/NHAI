@@ -30,22 +30,22 @@ export default function Sidebar({ currentTab, setCurrentTab }: SidebarProps) {
   ];
 
   return (
-    <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between h-screen sticky top-0">
+    <aside className="w-72 bg-gradient-to-b from-blue-600 to-blue-700 flex flex-col justify-between h-screen sticky top-0 shadow-xl">
       <div className="flex flex-col">
-        {/* Logo / Brand header */}
-        <div className="h-16 flex items-center px-6 border-b border-slate-800 gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <span className="font-extrabold text-white text-sm">N</span>
+        {/* Logo / Brand Header */}
+        <div className="h-20 flex items-center px-6 border-b border-blue-400/30 gap-4 bg-gradient-to-r from-blue-600 to-blue-700">
+          <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-lg transform hover:scale-110 transition">
+            <span className="font-extrabold text-blue-600 text-lg">N</span>
           </div>
           <div>
-            <span className="font-extrabold text-white tracking-wide text-lg">NETRA AI</span>
-            <span className="text-[10px] text-indigo-400 font-bold block leading-none">NHAI CORE v1</span>
+            <span className="font-extrabold text-white tracking-tight text-base">NETRA AI</span>
+            <span className="text-[9px] text-blue-100 font-bold block leading-none">NHAI CORE v1</span>
           </div>
         </div>
 
         {/* Navigation list */}
-        <nav className="p-4 space-y-1">
-          <p className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Main Console</p>
+        <nav className="p-4 space-y-2 overflow-y-auto flex-1">
+          <p className="px-4 text-[9px] font-bold text-blue-100 uppercase tracking-widest mb-3 mt-2">Main Console</p>
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -53,21 +53,21 @@ export default function Sidebar({ currentTab, setCurrentTab }: SidebarProps) {
               <button
                 key={item.id}
                 onClick={() => setCurrentTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 group relative overflow-hidden ${
                   isActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/10'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                    ? 'bg-white text-blue-700 shadow-lg'
+                    : 'text-blue-100 hover:text-white hover:bg-blue-500/40'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'}`} />
-                {item.label}
+                <Icon className={`w-5 h-5 relative z-10 ${isActive ? 'text-blue-600' : 'text-blue-100 group-hover:text-white'}`} />
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
 
-          <div className="h-px bg-slate-800 my-4" />
+          <div className="h-px bg-blue-400/30 my-4" />
 
-          <p className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Phase 2 Preview</p>
+          <p className="px-4 text-[9px] font-bold text-blue-100 uppercase tracking-widest mb-3">Phase 2 Preview</p>
           {secondaryNav.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -75,17 +75,17 @@ export default function Sidebar({ currentTab, setCurrentTab }: SidebarProps) {
               <button
                 key={item.id}
                 onClick={() => setCurrentTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 group ${
                   isActive
-                    ? 'bg-slate-800 text-slate-100'
-                    : 'text-slate-500 hover:bg-slate-800/40 hover:text-slate-300'
+                    ? 'bg-blue-400 text-white'
+                    : 'text-blue-100 hover:bg-blue-500/40 hover:text-white border border-transparent'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-5 h-5" />
                   <span>{item.label}</span>
                 </div>
-                <span className="text-[9px] bg-slate-800 text-indigo-400 font-bold px-1.5 py-0.5 rounded border border-indigo-500/20">P2</span>
+                <span className="text-[8px] bg-white text-blue-600 font-bold px-2 py-1 rounded-full">P2</span>
               </button>
             );
           })}
@@ -93,10 +93,10 @@ export default function Sidebar({ currentTab, setCurrentTab }: SidebarProps) {
       </div>
 
       {/* Footer Info */}
-      <div className="p-4 border-t border-slate-800 bg-slate-900/60 flex items-center justify-between">
+      <div className="p-4 border-t border-blue-400/30 bg-blue-700 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs text-slate-400 font-medium">Node Sync Active</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse shadow-lg" />
+          <span className="text-xs text-blue-100 font-semibold">Sync Active</span>
         </div>
         <span className="text-[10px] font-mono text-slate-600">v1.0.0</span>
       </div>

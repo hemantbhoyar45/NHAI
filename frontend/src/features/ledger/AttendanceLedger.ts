@@ -39,11 +39,77 @@ const CREATE_SYNC_META_TABLE = `
   );
 `;
 
-async function openDb(): Promise<SQLite.SQLiteDatabase> {
-  const db = await SQLite.openDatabaseAsync('netra_secure.db');
-  await db.execAsync(CREATE_LEDGER_TABLE);
-  await db.execAsync(CREATE_SYNC_META_TABLE);
-  return db;
+// Biometric template store lives in the same DB file (see BiometricVault),
+// so its table is created on the shared connection to avoid a second open.
+const CREATE_BIOMETRICS_TABLE = `
+  CREATE TABLE IF NOT EXISTS Biometrics (
+    emp_id     TEXT PRIMARY KEY,
+    name       TEXT,
+    embedding  TEXT NOT NULL,
+    dims       INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+`;
+
+// Columns the current schema expects beyond the PRIMARY KEY (record_id).
+// Used to migrate older DBs that were created before these columns existed.
+// ALTER TABLE ADD COLUMN requires a DEFAULT when the column is NOT NULL.
+const LEDGER_COLUMN_MIGRATIONS: Record<string, string> = {
+  employee_id:      "TEXT NOT NULL DEFAULT ''",
+  device_id:        "TEXT NOT NULL DEFAULT ''",
+  timestamp:        "TEXT NOT NULL DEFAULT ''",
+  geo_lat:          'REAL NOT NULL DEFAULT 0',
+  geo_lng:          'REAL NOT NULL DEFAULT 0',
+  geo_acc:          'REAL NOT NULL DEFAULT 0',
+  trust_score:      'INTEGER NOT NULL DEFAULT 0',
+  face_match_score: 'REAL NOT NULL DEFAULT 0',
+  liveness_score:   'REAL NOT NULL DEFAULT 0',
+  liveness_mode:    "TEXT NOT NULL DEFAULT 'passive'",
+  prev_hash:        "TEXT NOT NULL DEFAULT ''",
+  record_hash:      "TEXT NOT NULL DEFAULT ''",
+  sync_status:      "TEXT NOT NULL DEFAULT 'pending'",
+};
+
+/**
+ * Adds any columns missing from a pre-existing AttendanceLedger table.
+ * CREATE TABLE IF NOT EXISTS does NOT alter an existing table, so older DBs
+ * (e.g. missing `device_id`) must be migrated explicitly. Idempotent; preserves
+ * existing rows (G9 — never purge local records).
+ */
+async function migrateLedgerSchema(db: SQLite.SQLiteDatabase): Promise<void> {
+  const cols = await db.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(AttendanceLedger)'
+  );
+  const existing = new Set(cols.map((c) => c.name));
+  for (const [name, def] of Object.entries(LEDGER_COLUMN_MIGRATIONS)) {
+    if (!existing.has(name)) {
+      await db.execAsync(`ALTER TABLE AttendanceLedger ADD COLUMN ${name} ${def};`);
+      console.log(`[Ledger] Migrated: added missing column "${name}"`);
+    }
+  }
+}
+
+// Single cached connection. Opening the same DB file concurrently (e.g. from
+// Promise.all on the dashboard) can crash expo-sqlite with a NullPointerException,
+// so every caller shares one connection initialised exactly once.
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+export async function openDb(): Promise<SQLite.SQLiteDatabase> {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const db = await SQLite.openDatabaseAsync('netra_secure.db');
+      await db.execAsync(CREATE_LEDGER_TABLE);
+      await db.execAsync(CREATE_SYNC_META_TABLE);
+      await db.execAsync(CREATE_BIOMETRICS_TABLE);
+      await migrateLedgerSchema(db);
+      return db;
+    })().catch((err) => {
+      // Reset so a later call can retry instead of caching a rejected promise.
+      dbPromise = null;
+      throw err;
+    });
+  }
+  return dbPromise;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -187,6 +253,16 @@ export const AttendanceLedger = {
       `SELECT value FROM SyncMeta WHERE key = 'last_sync'`
     );
     return row?.value ?? null;
+  },
+
+  /**
+   * Maintenance/demo reset: wipe ALL local ledger records. Use to clear stale
+   * test data so the device starts fresh for the current enrolled worker.
+   * (Outside that reset, G9 applies — never purge unconfirmed records.)
+   */
+  async clearAll(): Promise<void> {
+    const db = await openDb();
+    await db.runAsync('DELETE FROM AttendanceLedger');
   },
 };
 

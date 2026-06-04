@@ -55,8 +55,17 @@ export const calculateTrust = (
     )
   );
 
+  // HARD IDENTITY GATE: a face whose cosine similarity is below the match
+  // threshold is NOT the enrolled person — reject outright, regardless of how
+  // high liveness/device/behavior push the blended score. Identity must gate the
+  // decision; otherwise a *live impostor* (different person, real face) lands in
+  // the ESCALATE band and the active-liveness challenge would wave them through.
+  const faceMatched = faceSimilarity >= FACE_SIMILARITY_THRESHOLD;
+
   let category: 'HIGH_TRUST' | 'ESCALATE' | 'REJECT';
-  if (score >= TRUST_BANDS.ACCEPT) {
+  if (!faceMatched) {
+    category = 'REJECT';
+  } else if (score >= TRUST_BANDS.ACCEPT) {
     category = 'HIGH_TRUST';
   } else if (score >= TRUST_BANDS.ESCALATE) {
     category = 'ESCALATE';
@@ -65,6 +74,7 @@ export const calculateTrust = (
   }
 
   const reasons: string[] = [];
+  if (!faceMatched)          reasons.push('Face does not match enrolled identity');
   if (normalizedFace < 0.6)  reasons.push('Low face similarity');
   if (livenessScore < 0.75)  reasons.push('Borderline liveness score');
   if (deviceTrust < 1.0)     reasons.push('Untrusted or newly bound device');

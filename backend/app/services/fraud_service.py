@@ -19,11 +19,24 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     return R * c
 
 class FraudService:
-    def __init__(self, repo: FraudRepository, anomaly_service: AnomalyService):
+    def __init__(self, repo: FraudRepository, anomaly_service: AnomalyService, attendance_repo=None):
         self._repo = repo
         self._anomaly_service = anomaly_service
-        # In memory mock for recent records window to test duplicates/cross-site
-        self._recent_records: List[Dict[str, Any]] = []
+        # Cross-record checks compare against records persisted in the ledger
+        # (across all prior syncs), not a per-request in-memory window.
+        self._attendance_repo = attendance_repo
+
+    @staticmethod
+    def _parse_ts(value: Any) -> Any:
+        """Parse an ISO8601 timestamp (tolerating a trailing 'Z'). Returns a
+        naive UTC datetime so all records compare consistently, or None."""
+        if not value:
+            return None
+        try:
+            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return dt.replace(tzinfo=None) if dt.tzinfo else dt
+        except Exception:
+            return None
 
     def process_records(self, records: List[Dict[str, Any]], profile_service) -> None:
         """
@@ -31,10 +44,10 @@ class FraudService:
         """
         for record in records:
             employee_id = record.get("employee_id")
-            
+
             # Update Identity Profile
             profile_service.upsert_profile(employee_id, record)
-            
+
             # Anomaly Check
             profile = profile_service.get_profile(employee_id)
             if profile:
@@ -48,13 +61,28 @@ class FraudService:
                         "related_record_ids": [record.get("record_id")],
                         "evidence": evidence
                     })
-            
-            # Multi-device & Duplicate & Impossible Travel checks
-            recent_for_emp = [r for r in self._recent_records if r.get("employee_id") == employee_id]
-            
-            for past_record in recent_for_emp:
-                time_diff_seconds = abs((datetime.fromisoformat(record["timestamp"]) - datetime.fromisoformat(past_record["timestamp"])).total_seconds())
-                
+
+            # Multi-device / Duplicate / Impossible-travel checks against the
+            # employee's PRIOR ledger records. fetch_all filters on the legacy
+            # 'emp_id' attribute, so fetch unfiltered and filter in Python.
+            history = self._attendance_repo.fetch_all() if self._attendance_repo else []
+            current_id = record.get("record_id")
+            current_ts = self._parse_ts(record.get("timestamp"))
+
+            for past_record in history:
+                if past_record.get("employee_id") != employee_id:
+                    continue
+                if past_record.get("record_id") == current_id:
+                    continue
+                past_ts = self._parse_ts(past_record.get("timestamp"))
+                if current_ts is None or past_ts is None:
+                    continue
+                # Only compare against genuinely prior records, so each pair is
+                # evaluated once (when the later record is the one being synced).
+                if past_ts >= current_ts:
+                    continue
+                time_diff_seconds = (current_ts - past_ts).total_seconds()
+
                 # Simple duplicate check (same device, within 60 seconds)
                 if past_record.get("device_id") == record.get("device_id") and time_diff_seconds < 60:
                     self._create_flag({
@@ -74,14 +102,14 @@ class FraudService:
                         "related_record_ids": [past_record.get("record_id"), record.get("record_id")],
                         "evidence": {"devices": [past_record.get("device_id"), record.get("device_id")]}
                     })
-                
+
                 # Cross-site impossible travel check
                 geo1 = record.get("geo")
                 geo2 = past_record.get("geo")
                 if geo1 and geo2 and time_diff_seconds > 0:
                     distance_km = haversine_distance(geo1.get("lat", 0), geo1.get("lng", 0), geo2.get("lat", 0), geo2.get("lng", 0))
                     speed_kmh = distance_km / (time_diff_seconds / 3600.0)
-                    
+
                     # If speed exceeds 1000 km/h (impossible commercial travel speed)
                     if speed_kmh > 1000:
                          self._create_flag({
@@ -95,10 +123,6 @@ class FraudService:
                                 "speed_kmh": speed_kmh
                             }
                         })
-
-            self._recent_records.append(record)
-            # Keep only last 100 for memory
-            self._recent_records = self._recent_records[-100:]
 
     def _create_flag(self, flag_data: Dict[str, Any]) -> None:
         try:

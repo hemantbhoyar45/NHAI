@@ -1,25 +1,37 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Camera, useCameraDevice, useFrameProcessor } from 'react-native-vision-camera';
-import { runOnJS } from 'react-native-worklets-core';
+import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import * as Haptics from 'expo-haptics';
 import { AttendanceLedger } from '../../features/ledger/AttendanceLedger';
 import { KeystoreService } from '../../security/KeystoreService';
 import { useLocation } from '../../hooks/useLocation';
+import { useLivenessChallenge, ChallengePhase } from '../../features/auth-pipeline/useLivenessChallenge';
+import { useToastStore } from '../../store/toastStore';
+
+const PHASE_COPY: Record<ChallengePhase, string> = {
+  detecting: 'Position your face in the frame',
+  ready: 'Slowly turn your head to one side…',
+  turned: 'Now turn back to face forward',
+  done: 'Liveness Verified!',
+};
 
 export default function ActiveChallengeScreen({ route, navigation }: any) {
-  const { empId, trustResult, worker } = route.params || {};
-  const [blinkSuccess, setBlinkSuccess] = useState(false);
+  const { empId, trustResult } = route.params || {};
+  const [phase, setPhase] = useState<ChallengePhase>('detecting');
+  const [verified, setVerified] = useState(false);
   const [processing, setProcessing] = useState(false);
   const device = useCameraDevice('front');
   const { location: gpsLocation } = useLocation();
 
-  // Mock EAR implementation for MVP. In a real Worklet, we'd extract the MediaPipe Face Mesh array.
-  // We use a button fallback for the demo in case the Worklet is unable to run without the MediaPipe bundle.
-  const handleBlinkSuccess = () => {
-    setBlinkSuccess(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
+  // Real active-liveness challenge: head-turn (forward → turn → return to center),
+  // computed from BlazeFace keypoints. See useLivenessChallenge.
+  const { frameProcessor } = useLivenessChallenge((p) => {
+    setPhase(p);
+    if (p === 'done') {
+      setVerified(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  });
 
   const commitAttendance = async () => {
     if (processing) return;
@@ -27,17 +39,22 @@ export default function ActiveChallengeScreen({ route, navigation }: any) {
     try {
       const geo = gpsLocation ?? { lat: 28.7041, lng: 77.1025, accuracy: 999 };
       const deviceId = await KeystoreService.getDeviceId();
-      
-      // Upgrade the trust score
+
+      // Upgrade the trust score now that active liveness passed.
       const upgradedTrust = {
         ...trustResult,
         category: 'HIGH_TRUST',
         score: Math.max(trustResult.score, 80), // Ensure it crosses threshold
-        reasons: [...trustResult.reasons, 'Active Liveness (Blink) Verified']
+        reasons: [...trustResult.reasons, 'Active Liveness (Head-Turn) Verified'],
       };
 
-      await AttendanceLedger.writeSecureRecord(empId, deviceId, upgradedTrust, geo);
-      
+      // Passive PAD + active head-turn ⇒ passive+active liveness; pass the real
+      // pipeline component scores rather than the defaults.
+      await AttendanceLedger.writeSecureRecord(
+        empId, deviceId, upgradedTrust, geo,
+        upgradedTrust.components.liveness, 'passive+active', upgradedTrust.components.face);
+
+      useToastStore.getState().show(`✅ Verified (active liveness) — attendance marked for ${empId}`, 'success');
       setTimeout(() => {
         navigation.navigate('Main', { screen: 'History' });
       }, 1000);
@@ -48,22 +65,10 @@ export default function ActiveChallengeScreen({ route, navigation }: any) {
   };
 
   useEffect(() => {
-    if (blinkSuccess) {
+    if (verified) {
       commitAttendance();
     }
-  }, [blinkSuccess]);
-
-  // Frame processor for blink (Mocked logic for Worklet)
-  const frameProcessor = useFrameProcessor((frame) => {
-    'worklet';
-    // 1. Extract 468 landmarks via MediaPipe here.
-    // 2. Pass eye contours to BlinkDetection.calculateEAR()
-    // 3. If processFrame() returns true: runOnJS(handleBlinkSuccess)()
-    
-    // Fallback logic for MVP without full MediaPipe mesh:
-    // (In reality, we rely on the manual override button below for demo purposes 
-    // unless MediaPipe is fully bundled in assets)
-  }, []);
+  }, [verified]);
 
   if (!device) return <View style={styles.container} />;
 
@@ -72,22 +77,27 @@ export default function ActiveChallengeScreen({ route, navigation }: any) {
       <Camera
         style={StyleSheet.absoluteFill}
         device={device}
-        isActive={!blinkSuccess}
+        isActive={!verified}
         frameProcessor={frameProcessor}
       />
-      
+
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.instructionBox}>
-          <Text style={styles.warningText}>Borderline Trust Detected</Text>
-          <Text style={styles.instructionText}>
-            {blinkSuccess ? 'Verification Complete!' : 'Please BLINK your eyes to verify liveness.'}
-          </Text>
+          <Text style={styles.warningText}>Borderline Trust — Active Liveness</Text>
+          <Text style={styles.instructionText}>{PHASE_COPY[phase]}</Text>
         </View>
-        
-        {/* MVP Demo Fallback Trigger */}
-        {!blinkSuccess && (
-          <TouchableOpacity style={styles.demoButton} onPress={handleBlinkSuccess}>
-            <Text style={styles.demoButtonText}>[Demo: Simulate Blink]</Text>
+
+        {/* Dev-only manual override. Hidden in release/demo builds so the real
+            head-turn challenge is what gets demonstrated. */}
+        {__DEV__ && !verified && (
+          <TouchableOpacity
+            style={styles.demoButton}
+            onPress={() => {
+              setVerified(true);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }}
+          >
+            <Text style={styles.demoButtonText}>[Dev: Skip Challenge]</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -109,7 +119,7 @@ const styles = StyleSheet.create({
   instructionBox: {
     position: 'absolute',
     top: 60,
-    backgroundColor: 'rgba(15,23,42,0.9)',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     padding: 20,
     borderRadius: 12,
     borderWidth: 2,
@@ -124,7 +134,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   instructionText: {
-    color: '#ffffff',
+    color: '#1e293b',
     fontSize: 18,
     fontWeight: 'bold',
     textAlign: 'center',
@@ -132,12 +142,12 @@ const styles = StyleSheet.create({
   demoButton: {
     position: 'absolute',
     bottom: 50,
-    backgroundColor: '#6366f1',
+    backgroundColor: '#2563eb',
     padding: 15,
     borderRadius: 8,
   },
   demoButtonText: {
     color: '#ffffff',
     fontWeight: 'bold',
-  }
+  },
 });

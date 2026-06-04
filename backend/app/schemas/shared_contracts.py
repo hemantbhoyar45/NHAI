@@ -45,7 +45,10 @@ class AttendanceRecordSchema(BaseModel):
     record_id: str
     employee_id: str
     device_id: str
-    timestamp: datetime
+    # Kept as the raw ISO8601 string the device sent (e.g. "...Z"), NOT reparsed
+    # to datetime — the hash chain is computed over this exact string, and Python's
+    # datetime.isoformat() ("+00:00", microseconds) would not match JS toISOString().
+    timestamp: str
     geo: GeoSchema
     trust_score: float = Field(..., ge=0, le=100)
     face_match_score: float = Field(..., ge=0, le=1)

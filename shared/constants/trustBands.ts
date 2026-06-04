@@ -25,8 +25,11 @@ export const TRUST_WEIGHTS = {
   BEHAVIOR: 0.15,
 } as const;
 
-/** EdgeFace cosine similarity threshold (§7.4). Re-tune on held-out set. */
-export const FACE_SIMILARITY_THRESHOLD = 0.36;
+/** EdgeFace cosine similarity threshold (§7.4). Re-tune on held-out set.
+ *  Raised from 0.36 → 0.45: 0.36 sat in the genuine/impostor overlap and let
+ *  different faces clear the identity gate. Tune against the [Verify] cosine
+ *  logs (genuine should sit well above this; impostors below). */
+export const FACE_SIMILARITY_THRESHOLD = 0.45;
 
 /** Liveness borderline band — scores in this range trigger active escalation (§7.3) */
 export const LIVENESS_BORDERLINE = {

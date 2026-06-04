@@ -26,11 +26,17 @@ class Settings(BaseSettings):
     AWS_REGION: str = "ap-south-1"
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_SESSION_TOKEN: str = ""
+    # Optional: point to a local DynamoDB (e.g. http://localhost:8001) for offline dev.
+    # Leave empty to use the real AWS DynamoDB service.
+    DYNAMODB_ENDPOINT_URL: str = ""
     DYNAMODB_ATTENDANCE_TABLE: str = "NetraDB_AttendanceLogs"
     DYNAMODB_TRUST_TABLE: str = "NetraDB_TrustScores"
     DYNAMODB_EMPLOYEE_TABLE: str = "NetraDB_Employees"
     DYNAMODB_DEVICE_TABLE: str = "NetraDB_Devices"
     DYNAMODB_AUDIT_TABLE: str = "NetraDB_AuditLogs"
+    DYNAMODB_FRAUD_TABLE: str = "NetraDB_FraudFlags"
+    DYNAMODB_PROFILE_TABLE: str = "NetraDB_IdentityProfiles"
 
     # Security
     API_SECRET_KEY: str = "change_me_in_production_32char_min"

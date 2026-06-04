@@ -3,8 +3,10 @@ import { SyncBatch } from '../../../../shared/types';
 import axios from 'axios';
 import * as Crypto from 'expo-crypto';
 
-// In a real app, this would be an env variable or config
-const BACKEND_URL = 'http://localhost:8000/api/v1';
+// Host root comes from EXPO_PUBLIC_API_URL (LAN IP on a physical device).
+// Falls back to the Android emulator localhost mapping.
+const API_ROOT = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000';
+const BACKEND_URL = `${API_ROOT}/api/v1`;
 
 export const SyncManager = {
   async executeSync(): Promise<number> {

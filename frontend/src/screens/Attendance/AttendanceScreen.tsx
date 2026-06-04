@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -50,6 +51,24 @@ export default function AttendanceScreen({ navigation }: any) {
     setRefreshing(false);
   }, [load]);
 
+  const confirmClear = useCallback(() => {
+    Alert.alert(
+      'Clear Attendance History',
+      'Remove all local ledger records from this device? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            await AttendanceLedger.clearAll();
+            await load();
+          },
+        },
+      ],
+    );
+  }, [load]);
+
   return (
     <View style={styles.container}>
       {/* Mark Attendance CTA */}
@@ -70,8 +89,15 @@ export default function AttendanceScreen({ navigation }: any) {
 
       {/* Chain integrity banner */}
       <View style={styles.chainBanner}>
-        <Ionicons name="shield-checkmark" size={13} color="#10b981" />
-        <Text style={styles.chainBannerText}> SHA-256 Tamper-Evident Ledger</Text>
+        <View style={styles.chainBannerLeft}>
+          <Ionicons name="shield-checkmark" size={13} color="#10b981" />
+          <Text style={styles.chainBannerText}> SHA-256 Tamper-Evident Ledger</Text>
+        </View>
+        {logs.length > 0 && (
+          <TouchableOpacity onPress={confirmClear} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Ionicons name="trash-outline" size={15} color="#94a3b8" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* History list */}
@@ -122,46 +148,55 @@ export default function AttendanceScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a' },
+  container: { flex: 1, backgroundColor: '#ffffff' },
   markBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e293b',
+    backgroundColor: '#ffffff',
     margin: 16,
     padding: 18,
     borderRadius: 14,
     borderLeftWidth: 4,
-    borderLeftColor: '#6366f1',
+    borderLeftColor: '#2563eb',
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
   },
   markIconCircle: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#6366f1',
+    backgroundColor: '#2563eb',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
   },
-  markTitle: { fontSize: 16, fontWeight: 'bold', color: '#ffffff' },
-  markSub: { fontSize: 12, color: '#94a3b8', marginTop: 2 },
+  markTitle: { fontSize: 16, fontWeight: 'bold', color: '#1e293b' },
+  markSub: { fontSize: 12, color: '#64748b', marginTop: 2 },
   chainBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1e293b',
+    justifyContent: 'space-between',
+    backgroundColor: '#ecfdf5',
     paddingVertical: 8,
+    paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#bfdbfe',
   },
+  chainBannerLeft: { flexDirection: 'row', alignItems: 'center' },
   chainBannerText: { color: '#10b981', fontSize: 11, fontWeight: 'bold' },
   list: { padding: 16, flexGrow: 1 },
   card: {
-    backgroundColor: '#1e293b',
+    backgroundColor: '#f0f9ff',
     padding: 14,
     borderRadius: 8,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#bfdbfe',
   },
   cardRow: {
     flexDirection: 'row',
@@ -169,15 +204,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  empId: { fontSize: 15, fontWeight: 'bold', color: '#ffffff' },
+  empId: { fontSize: 15, fontWeight: 'bold', color: '#1e293b' },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
   badgeText: { fontSize: 10, fontWeight: 'bold', color: '#ffffff', textTransform: 'uppercase' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
   metaText: { fontSize: 12, color: '#64748b' },
-  trustScore: { color: '#ffffff', fontWeight: 'bold' },
-  hashBox: { backgroundColor: '#0f172a', padding: 6, borderRadius: 4 },
-  hashText: { fontFamily: 'monospace', fontSize: 10, color: '#475569' },
+  trustScore: { color: '#1e293b', fontWeight: 'bold' },
+  hashBox: { backgroundColor: '#e0e7ff', padding: 6, borderRadius: 4 },
+  hashText: { fontFamily: 'monospace', fontSize: 10, color: '#64748b' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
-  emptyText: { color: '#94a3b8', fontSize: 15, fontWeight: '600', marginTop: 12 },
-  emptySub: { color: '#475569', fontSize: 12, marginTop: 6, textAlign: 'center' },
+  emptyText: { color: '#64748b', fontSize: 15, fontWeight: '600', marginTop: 12 },
+  emptySub: { color: '#64748b', fontSize: 12, marginTop: 6, textAlign: 'center' },
 });

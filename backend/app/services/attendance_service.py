@@ -64,24 +64,37 @@ class DashboardService:
         self._repo = repo
 
     def get_metrics(self, emp_id: Optional[str] = None) -> DashboardMetrics:
-        """Compute dashboard statistics from attendance data."""
+        """Compute dashboard statistics from the real numeric trust_score of the
+        ledger records (stored as Decimal in DynamoDB). Records predating the
+        ledger schema (no trust_score) are skipped for the risk/median stats."""
         logger.info(f"Computing dashboard metrics (filter: {emp_id})")
         records = self._repo.fetch_all(emp_id=emp_id)
         total = len(records)
 
-        low_risk = sum(
-            1 for r in records
-            if str(r.get("trust_risk", "")).lower() in ("low", "present")
-        )
-        high_risk = sum(
-            1 for r in records
-            if str(r.get("trust_risk", "")).lower() in ("high", "critical", "absent")
-        )
+        scores: List[float] = []
+        for r in records:
+            ts = r.get("trust_score")
+            if ts is not None:
+                try:
+                    scores.append(float(ts))
+                except (TypeError, ValueError):
+                    pass
+
+        low_risk = sum(1 for s in scores if s >= 60)
+        high_risk = sum(1 for s in scores if s < 60)
+
+        median = 0
+        if scores:
+            ordered = sorted(scores)
+            n = len(ordered)
+            mid = n // 2
+            median_val = ordered[mid] if n % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+            median = round(median_val)
 
         return DashboardMetrics(
             attendance_count=total,
             trust_statistics=TrustStatistics(
-                median_trust_score=88 if total > 0 else 0,
+                median_trust_score=median,
                 verified_low_risk=low_risk,
                 detected_high_risk=high_risk,
             ),

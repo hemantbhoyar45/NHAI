@@ -1,32 +1,22 @@
-import * as SQLite from 'expo-sqlite';
-import { EmbeddingProtection } from '../../security/EmbeddingProtection';/**
+import { EmbeddingProtection } from '../../security/EmbeddingProtection';
+import { openDb } from '../ledger/AttendanceLedger';
+/**
  * Local biometric template store.
  *
  * Persists the 512-d EdgeFace embedding produced at enrollment so the
  * verification pipeline can run a 1:1 cosine match against it. No raw imagery
  * is ever stored — only the numerical vector.
  *
- * Stored in the same offline SQLite database as the attendance ledger.
+ * Stored in the same offline SQLite database as the attendance ledger, sharing
+ * its single cached connection (openDb) — opening a second connection to the
+ * same file crashes expo-sqlite with a NullPointerException. The Biometrics
+ * table is created in openDb's shared init.
  *
  * NOTE: the embedding is now stored encrypted using EmbeddingProtection,
  * which implements our mock AES-256-GCM backed by the KeystoreService.
  */
 
-const DB_NAME = 'netra_secure.db';
-
-async function getDb() {
-  const db = await SQLite.openDatabaseAsync(DB_NAME);
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS Biometrics (
-      emp_id TEXT PRIMARY KEY,
-      name TEXT,
-      embedding TEXT NOT NULL,
-      dims INTEGER NOT NULL,
-      created_at TEXT NOT NULL
-    );
-  `);
-  return db;
-}
+const getDb = openDb;
 
 export interface EnrolledWorker {
   empId: string;

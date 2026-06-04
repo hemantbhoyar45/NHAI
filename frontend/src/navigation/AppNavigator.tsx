@@ -11,18 +11,22 @@ import ActiveChallengeScreen from '../screens/Authentication/ActiveChallengeScre
 import LivenessScreen from '../screens/Authentication/LivenessScreen';
 import TrustScoreScreen from '../screens/Authentication/TrustScoreScreen';
 import AttendanceHistory from '../screens/Attendance/AttendanceHistory';
+import { useAutoSync } from '../features/sync/useAutoSync';
 
 const Stack = createNativeStackNavigator();
 
 export function AppNavigator() {
+  // Automatically flush the offline ledger on start / foreground / reconnect.
+  useAutoSync();
+
   return (
     <NavigationContainer>
       <Stack.Navigator 
         initialRouteName="Splash"
         screenOptions={{
-          headerStyle: { backgroundColor: '#1e293b' },
+          headerStyle: { backgroundColor: '#2563eb' },
           headerTintColor: '#ffffff',
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerTitleStyle: { fontWeight: 'bold', color: '#ffffff' },
         }}
       >
         <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false }} />

@@ -51,12 +51,12 @@ export default function LivenessScreen({ route, navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 20, alignItems: 'center', justifyContent: 'space-between' },
-  challenge: { color: '#ffffff', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 30, lineHeight: 22 },
-  scannerFrame: { flex: 1, width: '100%', marginVertical: 35, backgroundColor: '#1e293b', borderRadius: 12, borderWidth: 2, borderColor: '#6366f1', justifyContent: 'center', alignItems: 'center', position: 'relative' },
-  faceTarget: { width: 220, height: 260, borderRadius: 110, borderWidth: 1, borderStyle: 'dotted', borderColor: '#475569' },
+  container: { flex: 1, backgroundColor: '#ffffff', padding: 20, alignItems: 'center', justifyContent: 'space-between' },
+  challenge: { color: '#1e293b', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 30, lineHeight: 22 },
+  scannerFrame: { flex: 1, width: '100%', marginVertical: 35, backgroundColor: '#f0f9ff', borderRadius: 12, borderWidth: 2, borderColor: '#2563eb', justifyContent: 'center', alignItems: 'center', position: 'relative' },
+  faceTarget: { width: 220, height: 260, borderRadius: 110, borderWidth: 1, borderStyle: 'dotted', borderColor: '#bfdbfe' },
   spinner: { position: 'absolute' },
   challengeBtn: { backgroundColor: '#f59e0b', paddingHorizontal: 30, paddingVertical: 15, borderRadius: 30, marginBottom: 20 },
-  btnText: { color: '#0f172a', fontSize: 15, fontWeight: 'bold' },
-  footerNote: { color: '#475569', fontSize: 11, marginBottom: 15 }
+  btnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
+  footerNote: { color: '#64748b', fontSize: 11, marginBottom: 15 }
 });

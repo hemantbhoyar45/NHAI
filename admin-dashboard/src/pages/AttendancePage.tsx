@@ -1,33 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchAttendanceRecords } from '../api';
 import type { AttendanceRecord } from '../api';
 import { Search, Download, Eye } from 'lucide-react';
+import ErrorState from '../components/ErrorState';
 
 export default function AttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterRisk, setFilterRisk] = useState<'all' | 'low' | 'high'>('all');
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const data = await fetchAttendanceRecords();
-        setRecords(data);
-      } catch (err) {
-        console.error('Failed to load attendance records', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAttendanceRecords();
+      setRecords(data);
+    } catch (err) {
+      console.error('Failed to load attendance records', err);
+      setError('Could not load attendance records from the backend.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // Filter records
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Filter records. Records come from the backend as raw, unvalidated dicts, so
+  // a malformed/legacy row may be missing fields — guard rather than crash the page.
   const filteredRecords = records.filter(r => {
-    const matchesSearch = r.employee_id.toLowerCase().includes(search.toLowerCase());
-    const isLowRisk = r.trust_score >= 60;
+    const matchesSearch = (r.employee_id ?? '').toLowerCase().includes(search.toLowerCase());
+    const isLowRisk = (r.trust_score ?? 0) >= 60;
     const matchesRisk =
       filterRisk === 'all' ||
       (filterRisk === 'low' && isLowRisk) ||
@@ -44,9 +51,9 @@ export default function AttendancePage() {
       r.employee_id,
       r.device_id,
       r.timestamp,
-      r.geo.lat,
-      r.geo.lng,
-      r.geo.accuracy_m,
+      r.geo?.lat ?? '',
+      r.geo?.lng ?? '',
+      r.geo?.accuracy_m ?? '',
       r.trust_score,
       r.liveness_score,
       r.sync_status
@@ -75,24 +82,31 @@ export default function AttendancePage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-slate-950">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex-1 flex items-center justify-center bg-gradient-to-b from-blue-50 to-white">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+          <p className="text-sm text-slate-600 font-medium">Loading attendance records...</p>
+        </div>
       </div>
     );
   }
 
+  if (error) {
+    return <ErrorState message={error} onRetry={load} />;
+  }
+
   return (
-    <div className="p-8 space-y-6 bg-slate-950 overflow-y-auto max-h-[calc(100vh-4rem)]">
+    <div className="p-8 space-y-6 bg-gradient-to-b from-blue-50 via-white to-blue-50 overflow-y-auto max-h-[calc(100vh-4rem)]">
       {/* Filtering Options */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <div className="flex flex-1 items-center gap-3 w-full max-w-md bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-400">
-          <Search className="w-4 h-4 text-slate-500" />
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-blue-50 border border-blue-200 p-4 rounded-xl">
+        <div className="flex flex-1 items-center gap-3 w-full max-w-md bg-white border border-blue-300 rounded-lg px-3 py-2 text-slate-600">
+          <Search className="w-4 h-4 text-blue-600" />
           <input
             type="text"
             placeholder="Search by Employee ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="bg-transparent border-none outline-none text-slate-200 text-sm w-full placeholder-slate-500"
+            className="bg-transparent border-none outline-none text-slate-900 text-sm w-full placeholder-slate-400"
           />
         </div>
 
@@ -100,7 +114,7 @@ export default function AttendancePage() {
           <select
             value={filterRisk}
             onChange={(e: any) => setFilterRisk(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 text-sm py-2 px-3 rounded-lg outline-none cursor-pointer"
+            className="bg-white border border-blue-300 text-slate-900 text-sm py-2 px-3 rounded-lg outline-none cursor-pointer"
           >
             <option value="all">All Risk Bands</option>
             <option value="low">Passed Checks (≥60)</option>
@@ -109,7 +123,7 @@ export default function AttendancePage() {
 
           <button
             onClick={handleExport}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-2 px-4 rounded-lg shadow-md transition-colors"
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2 px-4 rounded-lg shadow-md transition-colors"
           >
             <Download className="w-4 h-4" /> Export CSV
           </button>
@@ -117,11 +131,11 @@ export default function AttendancePage() {
       </div>
 
       {/* Main Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
+      <div className="bg-white border border-blue-200 rounded-xl overflow-hidden shadow-md">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-800/50 border-b border-slate-800 text-slate-400 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-blue-50 border-b border-blue-200 text-slate-600 text-xs font-bold uppercase tracking-wider">
                 <th className="p-4">Employee ID</th>
                 <th className="p-4">Timestamp</th>
                 <th className="p-4">Geofence (Coords)</th>
@@ -131,17 +145,19 @@ export default function AttendancePage() {
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
+            <tbody className="divide-y divide-blue-100 text-slate-700 text-sm">
               {filteredRecords.map((r) => (
-                <tr key={r.record_id} className="hover:bg-slate-800/30 transition-colors">
-                  <td className="p-4 font-bold text-white">{r.employee_id}</td>
+                <tr key={r.record_id} className="hover:bg-blue-50 transition-colors">
+                  <td className="p-4 font-bold text-slate-900">{r.employee_id}</td>
                   <td className="p-4 text-xs">
                     {new Date(r.timestamp).toLocaleDateString()} {new Date(r.timestamp).toLocaleTimeString()}
                   </td>
                   <td className="p-4 text-xs font-mono text-slate-400">
-                    {r.geo.lat.toFixed(4)}, {r.geo.lng.toFixed(4)} ({r.geo.accuracy_m}m)
+                    {r.geo
+                      ? `${r.geo.lat.toFixed(4)}, ${r.geo.lng.toFixed(4)} (${r.geo.accuracy_m}m)`
+                      : '—'}
                   </td>
-                  <td className="p-4 text-center font-bold text-white">{r.trust_score}%</td>
+                  <td className="p-4 text-center font-bold text-slate-900">{r.trust_score ?? '—'}%</td>
                   <td className="p-4">{getRiskBadge(r.trust_score)}</td>
                   <td className="p-4 text-center">
                     <span className="bg-emerald-500/10 text-emerald-400 text-[10px] px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase">
@@ -198,11 +214,11 @@ export default function AttendancePage() {
               <div className="grid grid-cols-3 gap-4 text-xs border-t border-b border-slate-800 py-4">
                 <div>
                   <span className="text-slate-500 font-bold block">Face Match Score</span>
-                  <span className="text-slate-200 font-semibold">{selectedRecord.face_match_score.toFixed(4)}</span>
+                  <span className="text-slate-200 font-semibold">{selectedRecord.face_match_score?.toFixed(4) ?? '—'}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-bold block">Liveness Score</span>
-                  <span className="text-slate-200 font-semibold">{selectedRecord.liveness_score.toFixed(4)} ({selectedRecord.liveness_mode})</span>
+                  <span className="text-slate-200 font-semibold">{selectedRecord.liveness_score?.toFixed(4) ?? '—'} ({selectedRecord.liveness_mode ?? '—'})</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-bold block">Sync Status</span>

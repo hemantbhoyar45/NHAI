@@ -5,10 +5,13 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    port: 3000,
     proxy: {
       '/api/v1': {
-        target: 'http://localhost:8000',
+        // Use 127.0.0.1 (not "localhost"): Node resolves "localhost" to IPv6 ::1
+        // first, but the backend (uvicorn --host 0.0.0.0) listens on IPv4 only,
+        // which caused "ECONNREFUSED ::1:8002".
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
     },

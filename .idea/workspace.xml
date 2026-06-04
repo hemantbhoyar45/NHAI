@@ -5,29 +5,65 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="c895bd4f-21ba-4478-ae14-23d88bd153b5" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/frontend/android/app/build.gradle" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/android/app/build.gradle" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/android/gradle.properties" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/android/gradle.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/app.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/app.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/assets/models/edgeface_xs.tflite" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/assets/models/edgeface_xs.tflite" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/assets/models/silent_face_pad.tflite" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/assets/models/silent_face_pad.tflite" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/babel.config.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/babel.config.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/VisionCameraView.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/VisionCameraView.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/postcss.config.js" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/postcss.config.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/App.css" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/App.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/api.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/components/Header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/components/Header.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/components/Sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/components/Sidebar.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/index.css" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/index.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/AttendancePage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/AttendancePage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/AuditPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/AuditPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/FraudAlertsPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/FraudAlertsPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/OverviewPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/OverviewPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/Phase2Pages.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/Phase2Pages.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/src/pages/TrustPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/src/pages/TrustPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/admin-dashboard/vite.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/admin-dashboard/vite.config.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/api/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/api/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/api/dependencies.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/api/dependencies.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/api/employee.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/api/employee.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/api/fraud.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/api/fraud.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/api/sync.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/api/sync.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/config.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/config.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/database/dynamodb.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/database/dynamodb.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/repositories/attendance_repo.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/repositories/attendance_repo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/repositories/fraud_repo.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/repositories/fraud_repo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/repositories/identity_profile_repo.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/repositories/identity_profile_repo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/schemas/shared_contracts.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/schemas/shared_contracts.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/services/attendance_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/services/attendance_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/services/employee_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/services/employee_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/services/fraud_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/services/fraud_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/services/identity_profile_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/services/identity_profile_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/app/services/ledger_verifier.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/app/services/ledger_verifier.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/metro.config.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/metro.config.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/ErrorBoundary.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/ErrorBoundary.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/MLOverlay.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/MLOverlay.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/PipelineHUD.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/PipelineHUD.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/features/auth-pipeline/TrustScoreEngine.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/auth-pipeline/TrustScoreEngine.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/features/auth-pipeline/useFacePipeline.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/auth-pipeline/useFacePipeline.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/features/identityProfile/AnomalyDetector.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/identityProfile/AnomalyDetector.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/features/ledger/AttendanceLedger.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/ledger/AttendanceLedger.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/features/matching/FaceMatcher.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/matching/FaceMatcher.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/features/ml/FaceAlignment.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/ml/FaceAlignment.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/features/ml/preprocess.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/ml/preprocess.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/features/storage/BiometricVault.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/storage/BiometricVault.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/features/sync/SyncManager.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/sync/SyncManager.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/features/sync/SyncRepository.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/features/sync/SyncRepository.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/navigation/AppNavigator.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/navigation/AppNavigator.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/navigation/MainTabs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/navigation/MainTabs.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/Attendance/AttendanceHistory.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Attendance/AttendanceHistory.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/screens/Attendance/AttendanceScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Attendance/AttendanceScreen.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/screens/Authentication/ActiveChallengeScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Authentication/ActiveChallengeScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/Authentication/FaceAuthentication.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Authentication/FaceAuthentication.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/screens/Authentication/LivenessScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Authentication/LivenessScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/Authentication/TrustScoreScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Authentication/TrustScoreScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/DashboardScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/DashboardScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/Enrollment/CaptureFace.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Enrollment/CaptureFace.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/screens/Enrollment/ConsentScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Enrollment/ConsentScreen.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/screens/Enrollment/EmployeeEnrollment.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/Enrollment/EmployeeEnrollment.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/SplashScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/SplashScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/screens/SyncStatusScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/screens/SyncStatusScreen.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/services/ml/ModelManager.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/services/ml/ModelManager.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/shared/constants/trustBands.ts" beforeDir="false" afterPath="$PROJECT_DIR$/shared/constants/trustBands.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -49,22 +85,22 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "git-widget-placeholder": "Rushabh",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/NHAI",
-    "settings.editor.selected.configurable": "preferences.keymap"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;Rushabh&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/NHAI&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;
   }
-}]]></component>
+}</component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="c895bd4f-21ba-4478-ae14-23d88bd153b5" name="Changes" comment="" />

@@ -44,13 +44,13 @@ export default function EmployeeEnrollment({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 20, justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#ffffff', marginBottom: 6 },
-  subtitle: { fontSize: 13, color: '#94a3b8', marginBottom: 25 },
+  container: { flex: 1, backgroundColor: '#ffffff', padding: 20, justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: 'bold', color: '#1e293b', marginBottom: 6 },
+  subtitle: { fontSize: 13, color: '#64748b', marginBottom: 25 },
   formGroup: { marginBottom: 20 },
-  label: { fontSize: 13, color: '#cbd5e1', fontWeight: '600', marginBottom: 8 },
-  input: { backgroundColor: '#1e293b', color: '#ffffff', borderRadius: 8, padding: 12, borderWidth: 1, borderColor: '#334155', fontSize: 14 },
-  btn: { backgroundColor: '#6366f1', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-  btnDisabled: { backgroundColor: '#334155', opacity: 0.6 },
+  label: { fontSize: 13, color: '#475569', fontWeight: '600', marginBottom: 8 },
+  input: { backgroundColor: '#ffffff', color: '#1e293b', borderRadius: 8, padding: 12, borderWidth: 1, borderColor: '#bfdbfe', fontSize: 14 },
+  btn: { backgroundColor: '#2563eb', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10 },
+  btnDisabled: { backgroundColor: '#cbd5e1', opacity: 0.6 },
   btnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' }
 });

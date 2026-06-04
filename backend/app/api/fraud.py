@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import List
 from app.schemas.fraud_schema import FraudFlagResponse, FraudFlagUpdate
+from app.schemas import AuditLogCreate
 from app.services.fraud_service import FraudService
-from app.api.dependencies import get_fraud_service
+from app.services.audit_service import AuditService
+from app.api.dependencies import get_fraud_service, get_audit_service
 
 router = APIRouter(prefix="/fraud", tags=["Fraud"])
 
@@ -17,10 +19,19 @@ async def list_fraud_flags(
 async def update_fraud_flag(
     flag_id: str,
     update_data: FraudFlagUpdate,
-    service: FraudService = Depends(get_fraud_service)
+    service: FraudService = Depends(get_fraud_service),
+    audit: AuditService = Depends(get_audit_service),
 ):
     """Review or dismiss a fraud flag."""
     try:
-        return service.update_flag(flag_id, update_data.status)
+        result = service.update_flag(flag_id, update_data.status)
+        audit.log(AuditLogCreate(
+            actor_role="admin",
+            actor_id="admin",
+            action=f"fraud_flag_{update_data.status}",
+            target=flag_id,
+            after={"status": update_data.status},
+        ))
+        return result
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

@@ -36,17 +36,23 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans select-none">
+    <div className="flex h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 text-slate-800 overflow-hidden font-sans select-none">
+      {/* Background gradients */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-100/30 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-50/50 rounded-full blur-3xl" />
+      </div>
+
       {/* Sidebar Layout Left */}
       <Sidebar currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
       {/* Main Container Right */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
         {/* Header Dashboard Nav */}
         <Header currentTab={currentTab} role={role} setRole={setRole} />
 
         {/* Dynamic Pages Area */}
-        <main className="flex-1 overflow-hidden bg-slate-950">
+        <main className="flex-1 overflow-hidden bg-gradient-to-b from-white via-blue-50 to-white">
           {renderActivePage()}
         </main>
       </div>

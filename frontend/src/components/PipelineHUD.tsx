@@ -54,10 +54,12 @@ const styles = StyleSheet.create({
     paddingTop: 50,
   },
   banner: {
-    backgroundColor: '#0f172a',
+    backgroundColor: 'rgba(30, 41, 59, 0.95)',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(37, 99, 235, 0.3)',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
@@ -70,7 +72,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   errorBanner: {
-    backgroundColor: '#ef4444',
+    backgroundColor: 'rgba(239, 68, 68, 0.95)',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',

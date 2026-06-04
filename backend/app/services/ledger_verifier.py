@@ -20,22 +20,35 @@ class LedgerVerifierService:
         self._identity_profile_service = identity_profile_service
 
     @staticmethod
+    def _js_number(value) -> str:
+        """Mirror JavaScript Number.prototype.toString(): a whole-valued float
+        renders without a trailing '.0' (85.0 -> '85', 85.6 -> '85.6')."""
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        return repr(value) if isinstance(value, float) else str(value)
+
+    @staticmethod
     def calculate_hash(record) -> str:
-        record_dict = record.model_dump()
+        # Byte-for-byte mirror of frontend hashChain.ts calculateRecordHash():
+        # a pipe-joined payload with prev_hash LAST, fixed-decimal geo/score
+        # formatting, and prev_hash appended (not prepended).
         timestamp_str = record.timestamp.isoformat() if hasattr(record.timestamp, 'isoformat') else str(record.timestamp)
-        calc_fields = {
-            "record_id": record.record_id,
-            "employee_id": record.employee_id,
-            "device_id": record.device_id,
-            "timestamp": timestamp_str,
-            "geo": record_dict["geo"],
-            "trust_score": record.trust_score,
-            "liveness_score": record.liveness_score,
-            "liveness_mode": record.liveness_mode.value if hasattr(record.liveness_mode, 'value') else record.liveness_mode
-        }
-        canonical_string = json.dumps(calc_fields, sort_keys=True, separators=(',', ':'))
-        combined = record.prev_hash + canonical_string
-        return hashlib.sha256(combined.encode('utf-8')).hexdigest()
+        liveness_mode = record.liveness_mode.value if hasattr(record.liveness_mode, 'value') else record.liveness_mode
+        payload = "|".join([
+            record.record_id,
+            record.employee_id,
+            record.device_id,
+            timestamp_str,
+            f"{record.geo.lat:.6f}",
+            f"{record.geo.lng:.6f}",
+            f"{record.geo.accuracy_m:.2f}",
+            LedgerVerifierService._js_number(record.trust_score),
+            f"{record.face_match_score:.4f}",
+            f"{record.liveness_score:.4f}",
+            liveness_mode,
+            record.prev_hash,
+        ])
+        return hashlib.sha256(payload.encode('utf-8')).hexdigest()
 
     @staticmethod
     def verify_chain(records: List) -> bool:

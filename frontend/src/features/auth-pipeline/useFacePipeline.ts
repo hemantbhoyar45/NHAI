@@ -8,7 +8,7 @@ import { useAuthPipelineStore } from '../../store/authPipelineStore';
 import { modelManager } from '../../services/ml/ModelManager';
 import { generateAnchors, decodeFaces } from '../ml/BlazeFaceDecoder';
 import { checkAlignment } from '../ml/FaceAlignment';
-import { rotateSquareCwHwc, rotateSquareCwChw, softmax3 } from '../ml/preprocess';
+import { rotateSquareCwHwc, rotateSquareCwChw, softmax3, alignFaceChw } from '../ml/preprocess';
 import { matchEmbedding } from '../matching/FaceMatcher';
 import { calculateTrust } from './TrustScoreEngine';
 
@@ -158,14 +158,6 @@ export function useFacePipeline(opts: FacePipelineOptions = {}) {
         return;
       }
 
-      // Clamp the crop rect to frame bounds.
-      const cropRect = {
-        x: Math.max(0, origRect.x),
-        y: Math.max(0, origRect.y),
-        width: Math.min(origRect.width, frame.width - Math.max(0, origRect.x)),
-        height: Math.min(origRect.height, frame.height - Math.max(0, origRect.y)),
-      };
-
       // SilentFace expects the face crop with surrounding context (~2.6x the
       // tight box), not just the face. Enlarge around the face center, clamped.
       const lvScale = 2.6;
@@ -197,15 +189,26 @@ export function useFacePipeline(opts: FacePipelineOptions = {}) {
       const spoofProb = 1 - realProb;
       spoofProbability.value = spoofProb;
 
-      // ---- 3. EdgeFace embedding (112x112, NCHW BGR float32 [-1,1]) ----
+      // ---- 3. EdgeFace embedding (112x112, NCHW BGR [-1,1]) ----
+      // 5-point-style alignment: warp the upright face so the eyes sit at the
+      // canonical ArcFace positions BEFORE embedding. EdgeFace is trained on
+      // aligned faces — a raw box crop yields non-discriminative embeddings
+      // (different people score high cosine). Eyes give a robust similarity
+      // transform (scale + roll + translation).
       onState(AuthState.EXTRACTING_FEATURES);
-      const edgeBgr = resize(frame, {
-        crop: cropRect,
-        scale: { width: EDGE_FACE_SIZE, height: EDGE_FACE_SIZE },
+      const ALIGN_SRC = 160;
+      const alignBgr = resize(frame, {
+        crop: sqCrop,
+        scale: { width: ALIGN_SRC, height: ALIGN_SRC },
         pixelFormat: 'bgr',
         dataType: 'float32',
       });
-      const edgeChw = rotateSquareCwChw(edgeBgr, EDGE_FACE_SIZE, true);
+      // Upright, unsigned [0,1] HWC source for the warp.
+      const alignUp = rotateSquareCwHwc(alignBgr, ALIGN_SRC, false);
+      // Eyes in the upright source pixel space (kp are normalized upright coords).
+      const leftEyeSrc = { x: kp[1].x * ALIGN_SRC, y: kp[1].y * ALIGN_SRC };
+      const rightEyeSrc = { x: kp[0].x * ALIGN_SRC, y: kp[0].y * ALIGN_SRC };
+      const edgeChw = alignFaceChw(alignUp, ALIGN_SRC, EDGE_FACE_SIZE, leftEyeSrc, rightEyeSrc);
       const embeddingOut = edgeFace.runSync([edgeChw]);
       const probeEmbedding = Array.from(embeddingOut[0] as unknown as Float32Array);
 
@@ -227,6 +230,11 @@ export function useFacePipeline(opts: FacePipelineOptions = {}) {
       }
       onState(AuthState.MATCHING);
       const similarity = matchEmbedding(probeEmbedding, reference);
+      // DIAGNOSTIC: raw cosine vs enrolled template. Genuine same-person should
+      // be clearly higher than a different person; if a friend's face shows a
+      // high cosine here, either the threshold is too low or the camera is
+      // feeding the same image (emulator virtual scene) for both.
+      console.log('[Verify] cosine similarity =', similarity);
 
       // ---- 5. Trust score ----
       onState(AuthState.CALCULATING_TRUST);
@@ -239,6 +247,7 @@ export function useFacePipeline(opts: FacePipelineOptions = {}) {
       const livenessScore = Math.max(realProb, EMULATOR_LIVENESS_FLOOR);
       const deviceTrust = 1.0; // Assume fully bound device
       const trustResult = calculateTrust(similarity, livenessScore, deviceTrust);
+      console.log('[Verify] score=' + trustResult.score + ' category=' + trustResult.category);
 
       onTrust(trustResult);
       onState(AuthState.DECISION);

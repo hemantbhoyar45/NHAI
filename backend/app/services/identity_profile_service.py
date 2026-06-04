@@ -1,4 +1,4 @@
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from app.repositories.identity_profile_repo import IdentityProfileRepository
 from app.schemas.identity_profile_schema import IdentityProfileResponse
 from app.utils import logger
@@ -12,6 +12,16 @@ class IdentityProfileService:
         if item:
             return IdentityProfileResponse(**item)
         return None
+
+    def list_profiles(self) -> List[IdentityProfileResponse]:
+        """Return all workforce identity profiles."""
+        profiles = []
+        for item in self._repo.list_profiles():
+            try:
+                profiles.append(IdentityProfileResponse(**item))
+            except Exception as e:
+                logger.warning(f"Skipping malformed identity profile: {e}")
+        return profiles
 
     def upsert_profile(self, employee_id: str, record: Dict[str, Any]) -> None:
         """

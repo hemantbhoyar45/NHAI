@@ -1,4 +1,4 @@
-import * as SQLite from 'expo-sqlite';
+import { openDb } from '../ledger/AttendanceLedger';
 
 function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const R = 6371; // Radius of the earth in km
@@ -20,7 +20,7 @@ export const AnomalyDetector = {
     computeBehaviorScore: async (employeeId: string, currentGeo: {lat: number, lng: number}): Promise<number> => {
         console.log(`[AnomalyDetector] Computing behavior score for ${employeeId}`);
         try {
-            const db = await SQLite.openDatabaseAsync('netra_secure.db');
+            const db = await openDb();
             
             // Fetch last 10 records for this employee to establish a local baseline
             const history: any[] = await db.getAllAsync(

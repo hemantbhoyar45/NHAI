@@ -70,17 +70,17 @@ export default function TrustScoreScreen({ route, navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 20, alignItems: 'center', justifyContent: 'space-between' },
-  headline: { color: '#ffffff', fontSize: 18, fontWeight: 'bold', marginTop: 20 },
+  container: { flex: 1, backgroundColor: '#ffffff', padding: 20, alignItems: 'center', justifyContent: 'space-between' },
+  headline: { color: '#1e293b', fontSize: 18, fontWeight: 'bold', marginTop: 20 },
   scoreCircle: { width: 180, height: 180, borderRadius: 90, borderWidth: 8, borderColor: '#10b981', justifyContent: 'center', alignItems: 'center', marginVertical: 30 },
-  scoreNum: { fontSize: 56, fontWeight: '900', color: '#ffffff' },
+  scoreNum: { fontSize: 56, fontWeight: '900', color: '#1e293b' },
   scoreStatus: { fontSize: 14, fontWeight: '800', marginTop: 4, letterSpacing: 1 },
-  breakdownCard: { width: '100%', backgroundColor: '#1e293b', padding: 18, borderRadius: 10, borderWidth: 1, borderColor: '#334155' },
-  cardTitle: { color: '#94a3b8', fontSize: 13, fontWeight: '700', marginBottom: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
+  breakdownCard: { width: '100%', backgroundColor: '#f0f9ff', padding: 18, borderRadius: 10, borderWidth: 1, borderColor: '#bfdbfe' },
+  cardTitle: { color: '#64748b', fontSize: 13, fontWeight: '700', marginBottom: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
   scoreRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  rowLabel: { color: '#cbd5e1', fontSize: 12 },
-  rowVal: { color: '#ffffff', fontWeight: 'bold', fontSize: 12 },
-  divider: { height: 1, backgroundColor: '#334155', marginVertical: 4 },
+  rowLabel: { color: '#475569', fontSize: 12 },
+  rowVal: { color: '#1e293b', fontWeight: 'bold', fontSize: 12 },
+  divider: { height: 1, backgroundColor: '#dbeafe', marginVertical: 4 },
   doneBtn: { backgroundColor: '#10b981', width: '100%', padding: 15, borderRadius: 8, alignItems: 'center', marginBottom: 20 },
   btnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' }
 });

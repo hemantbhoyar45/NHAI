@@ -49,52 +49,55 @@ export default function Header({ currentTab, role, setRole }: HeaderProps) {
   };
 
   return (
-    <header className="h-16 border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40 px-8 flex items-center justify-between">
-      <div className="flex flex-col">
-        <h1 className="text-lg font-bold text-white leading-none">{getTitle()}</h1>
-        <span className="text-xs text-slate-400 mt-1 font-medium">NHAI National Highways Network</span>
+    <header className="h-20 border-b border-blue-200 bg-gradient-to-r from-white via-blue-50 to-white sticky top-0 z-40 px-8 flex items-center justify-between shadow-md">
+      <div className="flex flex-col gap-0.5">
+        <h1 className="text-xl font-bold text-slate-900 leading-none tracking-tight">{getTitle()}</h1>
+        <span className="text-xs text-slate-600 font-medium">NHAI National Highways Authority of India</span>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         {/* Backend connectivity indicator */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700/50 text-xs">
+        <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold hover:bg-blue-100 transition">
           {online === null ? (
-            <div className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-pulse" />
+            <>
+              <div className="w-2 h-2 rounded-full bg-slate-400 animate-pulse" />
+              <span className="text-slate-700">Checking...</span>
+            </>
           ) : online ? (
             <>
-              <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="text-slate-300 font-semibold">Node Connected</span>
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-lg shadow-emerald-500/50" />
+              <span className="text-emerald-700">Connected</span>
             </>
           ) : (
             <>
-              <WifiOff className="w-3.5 h-3.5 text-amber-500" />
-              <span className="text-slate-300 font-semibold">Offline (Local Demo)</span>
+              <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shadow-lg shadow-amber-500/50" />
+              <span className="text-amber-700">Offline Demo</span>
             </>
           )}
         </div>
 
         {/* Demo Session Role Switcher */}
-        <div className="flex items-center gap-2">
-          <Shield className="w-4 h-4 text-indigo-400" />
+        <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-blue-50 border border-blue-200 hover:bg-blue-100 transition">
+          <Shield className="w-4 h-4 text-blue-600" />
           <div className="relative group">
-            <button className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs py-1.5 px-3 rounded-lg border border-slate-700 transition-colors">
-              <span className="capitalize">Role: {role}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <button className="flex items-center gap-2 text-slate-800 font-semibold text-xs capitalize transition-all py-0">
+              <span>{role}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-800 transition" />
             </button>
             
-            <div className="absolute right-0 mt-1 w-40 bg-slate-900 border border-slate-800 rounded-lg shadow-xl py-1 hidden group-hover:block z-50">
+            <div className="absolute right-0 mt-2 w-44 bg-white border border-blue-200 rounded-xl shadow-xl py-2 hidden group-hover:block z-50">
               {['admin', 'supervisor', 'auditor'].map((r) => (
                 <button
                   key={r}
                   onClick={() => setRole(r)}
-                  className={`w-full text-left px-3 py-1.5 text-xs capitalize transition-colors flex items-center justify-between ${
+                  className={`w-full text-left px-4 py-2.5 text-xs capitalize font-semibold transition-all flex items-center justify-between hover:bg-blue-50 ${
                     role === r
-                      ? 'text-white bg-indigo-600/30 font-bold'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      ? 'text-blue-700 bg-blue-100 border-l-2 border-blue-600'
+                      : 'text-slate-700'
                   }`}
                 >
                   <span>{r}</span>
-                  {role === r && <CheckCircle className="w-3.5 h-3.5 text-indigo-400" />}
+                  {role === r && <CheckCircle className="w-3.5 h-3.5 text-blue-600" />}
                 </button>
               ))}
             </div>

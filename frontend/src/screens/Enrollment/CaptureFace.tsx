@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import VisionCameraView from '../../components/VisionCameraView';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { modelManager } from '../../services/ml/ModelManager';
@@ -7,6 +7,7 @@ import { BiometricVault } from '../../features/storage/BiometricVault';
 import { useAuthPipelineStore } from '../../store/authPipelineStore';
 import { employeeApi } from '../../api/employeeApi';
 import { KeystoreService } from '../../security/KeystoreService';
+import { useToastStore } from '../../store/toastStore';
 
 const REQUIRED_SAMPLES = 5;
 
@@ -66,14 +67,24 @@ export default function CaptureFace({ route, navigation }: any) {
     try {
       const template = averageEmbeddings(samplesRef.current);
       await BiometricVault.saveEmbedding(empId, template, name);
-      
+      useToastStore.getState().show(`✅ ${name || 'Worker'} enrolled successfully`, 'success');
+
       try {
-        const deviceId = await KeystoreService.getOrCreateDeviceKey();
+        // device_id is the stable per-install UUID; the signing key is the public_key.
+        const [deviceId, publicKey] = await Promise.all([
+          KeystoreService.getDeviceId(),
+          KeystoreService.getOrCreateDeviceKey(),
+        ]);
+        const now = new Date().toISOString();
         await employeeApi.enroll({
           employee_id: empId,
           name: name,
+          embedding_version: 'edgeface_xs_v1',
+          enrolled_at: now,
+          consent_at: now,
           device_id: deviceId,
-          device_public_key: 'MOCK_PUBLIC_KEY',
+          platform: Platform.OS === 'ios' ? 'ios' : 'android',
+          public_key: publicKey,
         });
         console.log('[Enrollment] Synced to backend');
       } catch (apiError) {
@@ -94,7 +105,7 @@ export default function CaptureFace({ route, navigation }: any) {
   if (isInitializing) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#2563eb" />
         <Text style={styles.loadingText}>Initializing Neural Engine...</Text>
       </View>
     );
@@ -135,15 +146,15 @@ export default function CaptureFace({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
-  center: { flex: 1, backgroundColor: '#0f172a', justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: '#94a3b8', marginTop: 15, fontSize: 16, fontWeight: '600' },
+  center: { flex: 1, backgroundColor: '#ffffff', justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: '#64748b', marginTop: 15, fontSize: 16, fontWeight: '600' },
   banner: {
     position: 'absolute', top: 50, left: 20, right: 20,
-    backgroundColor: 'rgba(15,23,42,0.85)', padding: 16, borderRadius: 10, alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)', padding: 16, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#dbeafe',
   },
-  bannerText: { color: '#ffffff', fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
-  metaText: { color: '#94a3b8', fontSize: 12, fontWeight: '600', marginTop: 6 },
+  bannerText: { color: '#1e293b', fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
+  metaText: { color: '#64748b', fontSize: 12, fontWeight: '600', marginTop: 6 },
   dots: { flexDirection: 'row', marginTop: 12 },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#334155', marginHorizontal: 5 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#e0e7ff', marginHorizontal: 5 },
   dotFilled: { backgroundColor: '#10b981' },
 });

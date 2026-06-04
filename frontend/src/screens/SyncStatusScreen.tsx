@@ -71,7 +71,7 @@ export default function SyncStatusScreen() {
         Alert.alert('Offline', 'No network connection. Records will sync when back online.');
         return;
       }
-      const flushed = await SyncManager.syncPending();
+      const flushed = await SyncManager.executeSync();
       await load();
       Alert.alert('Sync Complete', flushed > 0 ? `${flushed} record(s) synced to cloud.` : 'Already up to date.');
     } catch (e) {
@@ -91,7 +91,7 @@ export default function SyncStatusScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={{ padding: 20 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6366f1" />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2563eb" />}
     >
       <Text style={styles.title}>Cloud Synchronization</Text>
 
@@ -105,9 +105,9 @@ export default function SyncStatusScreen() {
         </View>
       ))}
 
-      <View style={[styles.statusBox, { backgroundColor: online === false ? '#3f1d1d' : '#064e3b' }]}>
+      <View style={[styles.statusBox, { backgroundColor: online === false ? '#fee2e2' : '#ecfdf5' }]}>
         <Ionicons name={online === false ? 'cloud-offline' : 'wifi'} size={20} color={online === false ? '#ef4444' : '#10b981'} />
-        <Text style={[styles.statusText, { color: online === false ? '#ef4444' : '#10b981' }]}>
+        <Text style={[styles.statusText, { color: online === false ? '#dc2626' : '#059669' }]}>
           {online === null ? 'Checking network…' : online ? 'Network Status: Online (Ready to Sync)' : 'Network Status: Offline'}
         </Text>
       </View>
@@ -131,15 +131,15 @@ export default function SyncStatusScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a' },
-  title: { color: '#ffffff', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1e293b', padding: 20, borderRadius: 12, marginBottom: 15, borderWidth: 1, borderColor: '#334155' },
+  container: { flex: 1, backgroundColor: '#ffffff' },
+  title: { color: '#1e293b', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f0f9ff', padding: 20, borderRadius: 12, marginBottom: 15, borderWidth: 1, borderColor: '#bfdbfe' },
   cardContent: { marginLeft: 15 },
-  label: { color: '#94a3b8', fontSize: 13 },
-  value: { color: '#ffffff', fontSize: 18, fontWeight: 'bold', marginTop: 2 },
+  label: { color: '#64748b', fontSize: 13 },
+  value: { color: '#1e293b', fontSize: 18, fontWeight: 'bold', marginTop: 2 },
   statusBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 5, padding: 15, borderRadius: 8 },
   statusText: { marginLeft: 10, fontWeight: '600' },
-  syncBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#6366f1', padding: 16, borderRadius: 10, marginTop: 20 },
-  syncBtnDisabled: { backgroundColor: '#334155', opacity: 0.7 },
+  syncBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#2563eb', padding: 16, borderRadius: 10, marginTop: 20 },
+  syncBtnDisabled: { backgroundColor: '#cbd5e1', opacity: 0.7 },
   syncBtnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold', marginLeft: 10 },
 });

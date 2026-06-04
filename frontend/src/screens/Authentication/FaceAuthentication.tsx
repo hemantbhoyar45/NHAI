@@ -9,6 +9,7 @@ import { AttendanceLedger } from '../../features/ledger/AttendanceLedger';
 import { BiometricVault, EnrolledWorker } from '../../features/storage/BiometricVault';
 import { useLocation } from '../../hooks/useLocation';
 import { KeystoreService } from '../../security/KeystoreService';
+import { useToastStore } from '../../store/toastStore';
 
 export default function FaceAuthentication({ navigation }: any) {
   const [isInitializing, setIsInitializing] = useState(true);
@@ -59,7 +60,12 @@ export default function FaceAuthentication({ navigation }: any) {
           // Use real GPS if available, fall back to site default (G4 — offline GPS)
           const geo = gpsLocation ?? { lat: 28.7041, lng: 77.1025, accuracy: 999 };
           const deviceId = await KeystoreService.getDeviceId();
-          await AttendanceLedger.writeSecureRecord(worker.empId, deviceId, trustResult, geo);
+          // Pass the real pipeline component scores so the ledger records the
+          // actual face-match and liveness, not the defaults.
+          await AttendanceLedger.writeSecureRecord(
+            worker.empId, deviceId, trustResult, geo,
+            trustResult.components.liveness, 'passive', trustResult.components.face);
+          useToastStore.getState().show(`✅ Verified — attendance marked for ${worker.empId}`, 'success');
           setTimeout(() => {
             navigation.navigate('Main', { screen: 'History' });
             useAuthPipelineStore.getState().reset();
@@ -71,6 +77,7 @@ export default function FaceAuthentication({ navigation }: any) {
       commitAttendance();
     } else if (trustResult.category === 'ESCALATE') {
       committedRef.current = true;
+      useToastStore.getState().show('Additional liveness check required…', 'info');
       // Navigate to the Active Liveness Challenge (Blink Detection)
       setTimeout(() => {
         navigation.replace('ActiveChallenge', {
@@ -80,6 +87,10 @@ export default function FaceAuthentication({ navigation }: any) {
         });
         useAuthPipelineStore.getState().reset();
       }, 1000); // Small delay to let user read the HUD
+    } else if (trustResult.category === 'REJECT') {
+      // Not committed (no committedRef) so the user can reposition and retry.
+      // The toast store de-spams by keeping the same message visible.
+      useToastStore.getState().show('❌ Identity Not Recognized', 'error');
     }
   }, [trustResult, navigation, worker, gpsLocation]);
 
@@ -140,24 +151,24 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
   },
   loadingText: {
-    color: '#94a3b8',
+    color: '#64748b',
     marginTop: 15,
     fontSize: 16,
     fontWeight: '600',
   },
-  emptyTitle: { color: '#ffffff', fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
-  emptyText: { color: '#94a3b8', fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
-  enrollBtn: { backgroundColor: '#6366f1', paddingHorizontal: 30, paddingVertical: 14, borderRadius: 30 },
+  emptyTitle: { color: '#1e293b', fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
+  emptyText: { color: '#64748b', fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  enrollBtn: { backgroundColor: '#2563eb', paddingHorizontal: 30, paddingVertical: 14, borderRadius: 30 },
   enrollBtnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
   subjectTag: {
     position: 'absolute', bottom: 40, alignSelf: 'center',
-    backgroundColor: 'rgba(15,23,42,0.85)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: '#dbeafe',
   },
-  subjectText: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
+  subjectText: { color: '#1e293b', fontSize: 13, fontWeight: '600' },
 });

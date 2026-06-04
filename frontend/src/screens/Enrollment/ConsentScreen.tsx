@@ -30,7 +30,7 @@ export default function ConsentScreen({ navigation }: any) {
         <Switch 
           value={biometricsConsent} 
           onValueChange={setBiometricsConsent} 
-          trackColor={{ false: '#475569', true: '#6366f1' }}
+          trackColor={{ false: '#cbd5e1', true: '#2563eb' }}
         />
       </View>
 
@@ -42,7 +42,7 @@ export default function ConsentScreen({ navigation }: any) {
         <Switch 
           value={gpsConsent} 
           onValueChange={setGpsConsent} 
-          trackColor={{ false: '#475569', true: '#6366f1' }}
+          trackColor={{ false: '#cbd5e1', true: '#2563eb' }}
         />
       </View>
 
@@ -59,18 +59,18 @@ export default function ConsentScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a' },
+  container: { flex: 1, backgroundColor: '#ffffff' },
   content: { padding: 20 },
-  headline: { fontSize: 18, fontWeight: 'bold', color: '#ffffff', marginBottom: 12, lineHeight: 24 },
-  para: { fontSize: 13, color: '#94a3b8', lineHeight: 20, marginBottom: 20 },
-  ruleBox: { backgroundColor: '#1e293b', padding: 14, borderRadius: 8, borderWidth: 1, borderColor: '#334155', marginBottom: 24 },
-  ruleHeader: { fontSize: 14, fontWeight: 'bold', color: '#cbd5e1', marginBottom: 10 },
-  bullet: { fontSize: 12, color: '#94a3b8', lineHeight: 18, marginBottom: 8 },
-  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1e293b', padding: 14, borderRadius: 8, marginBottom: 14 },
+  headline: { fontSize: 18, fontWeight: 'bold', color: '#1e293b', marginBottom: 12, lineHeight: 24 },
+  para: { fontSize: 13, color: '#64748b', lineHeight: 20, marginBottom: 20 },
+  ruleBox: { backgroundColor: '#f0f9ff', padding: 14, borderRadius: 8, borderWidth: 1, borderColor: '#bfdbfe', marginBottom: 24 },
+  ruleHeader: { fontSize: 14, fontWeight: 'bold', color: '#1e5a96', marginBottom: 10 },
+  bullet: { fontSize: 12, color: '#475569', lineHeight: 18, marginBottom: 8 },
+  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f0f9ff', padding: 14, borderRadius: 8, marginBottom: 14, borderWidth: 1, borderColor: '#bfdbfe' },
   toggleTextCol: { flex: 1, marginRight: 15 },
-  toggleTitle: { fontSize: 14, fontWeight: 'bold', color: '#ffffff' },
+  toggleTitle: { fontSize: 14, fontWeight: 'bold', color: '#1e293b' },
   toggleSubtitle: { fontSize: 11, color: '#64748b', marginTop: 4, lineHeight: 14 },
-  btn: { backgroundColor: '#6366f1', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 15, marginBottom: 30 },
-  btnDisabled: { backgroundColor: '#334155', opacity: 0.6 },
+  btn: { backgroundColor: '#2563eb', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 15, marginBottom: 30 },
+  btnDisabled: { backgroundColor: '#cbd5e1', opacity: 0.6 },
   btnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' }
 });
