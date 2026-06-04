@@ -50,7 +50,9 @@ export default function FaceAuthentication({ navigation }: any) {
 
   // Ledger Writing Effect — commit attendance for the verified worker.
   useEffect(() => {
-    if (trustResult && trustResult.category === 'HIGH_TRUST' && worker && !committedRef.current) {
+    if (!trustResult || !worker || committedRef.current) return;
+
+    if (trustResult.category === 'HIGH_TRUST') {
       committedRef.current = true;
       const commitAttendance = async () => {
         try {
@@ -67,6 +69,17 @@ export default function FaceAuthentication({ navigation }: any) {
         }
       };
       commitAttendance();
+    } else if (trustResult.category === 'ESCALATE') {
+      committedRef.current = true;
+      // Navigate to the Active Liveness Challenge (Blink Detection)
+      setTimeout(() => {
+        navigation.replace('ActiveChallenge', {
+          empId: worker.empId,
+          trustResult: trustResult,
+          worker: worker
+        });
+        useAuthPipelineStore.getState().reset();
+      }, 1000); // Small delay to let user read the HUD
     }
   }, [trustResult, navigation, worker, gpsLocation]);
 
