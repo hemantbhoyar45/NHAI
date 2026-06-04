@@ -7,8 +7,7 @@ from app.services.employee_service import EmployeeService
 from app.api.dependencies import get_employee_service
 
 
-router = APIRouter(prefix="/employee", tags=["Employee"])
-
+router = APIRouter(tags=["Employee"])
 
 @router.post("/enroll", response_model=EmployeeSchema, status_code=201)
 async def enroll_employee(
@@ -21,16 +20,14 @@ async def enroll_employee(
         
     return service.enroll(request)
 
-
-@router.get("s", response_model=List[EmployeeSchema])
+@router.get("/employees", response_model=List[EmployeeSchema])
 async def list_employees(
     service: EmployeeService = Depends(get_employee_service)
 ):
     """List all active employees."""
     return service.list_employees()
 
-
-@router.get("/{employee_id}", response_model=EmployeeSchema)
+@router.get("/employees/{employee_id}", response_model=EmployeeSchema)
 async def get_employee(
     employee_id: str,
     service: EmployeeService = Depends(get_employee_service)
