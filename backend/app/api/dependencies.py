@@ -12,7 +12,13 @@ from app.services.attendance_service import AttendanceService, DashboardService
 
 from app.repositories import EmployeeRepository, SyncRepository, AuditRepository
 from app.services import EmployeeService, SyncService, AuditService
+from app.services.ledger_verifier import LedgerVerifierService
 
+def get_ledger_verifier(
+    att_repo: AttendanceRepository = Depends(get_attendance_repo),
+    emp_repo: EmployeeRepository = Depends(get_employee_repo)
+) -> LedgerVerifierService:
+    return LedgerVerifierService(att_repo, emp_repo)
 
 def get_attendance_repo(db: DynamoDBClient = Depends(get_dynamo_client)) -> AttendanceRepository:
     return AttendanceRepository(db)
