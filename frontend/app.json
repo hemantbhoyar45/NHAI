@@ -26,10 +26,7 @@
         "backgroundColor": "#ffffff"
       },
       "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.CAMERA"
       ],
       "package": "com.anonymous.nhaifrontend"
     },
@@ -40,7 +37,8 @@
           "cameraPermissionText": "Netra AI needs access to your camera for face authentication.",
           "enableMicrophonePermission": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

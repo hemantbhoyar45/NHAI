@@ -1,20 +1,60 @@
+"""
+backend/app/schemas/__init__.py
+Barrel export for all Pydantic schemas.
+"""
+
+# ── Attendance ────────────────────────────────────────────────────────────────
+from .attendance_schema import (
+    GeoPoint,
+    AttendanceRecord,
+    SyncRequest,
+    SyncResponse,
+    BulkSyncRequest,
+    AttendanceQuery,
+)
+
+# ── Employee / Device ─────────────────────────────────────────────────────────
+from .employee_schema import (
+    EnrollRequest,
+    EnrollResponse,
+    EmployeeResponse,
+    DeviceResponse,
+)
+
+# ── Trust ─────────────────────────────────────────────────────────────────────
+from .trust_schema import (
+    TrustComponents,
+    TrustLogCreate,
+    TrustLogResponse,
+)
+
+# ── Audit ─────────────────────────────────────────────────────────────────────
+from .audit_schema import (
+    AuditLogCreate,
+    AuditLogResponse,
+)
+
+# ── Fraud (Phase 2 shape) ─────────────────────────────────────────────────────
+from .fraud_schema import (
+    FraudFlagCreate,
+    FraudFlagResponse,
+    FraudFlagUpdate,
+)
+
+# ── Legacy / common (kept for backward compat with existing endpoints) ────────
 from pydantic import BaseModel, Field
 from typing import Optional, List
-from datetime import datetime
 
-
-# ---------- Attendance ----------
 
 class AttendanceCreate(BaseModel):
-    """Payload for creating a new attendance record."""
-    emp_id: str = Field(..., min_length=1, description="Employee identifier")
-    timestamp: str = Field(..., description="Check-in timestamp (ISO format)")
-    location: Optional[str] = Field(None, description="Site or geo-fence label")
-    trust_risk: Optional[str] = Field("Low", description="Risk classification from trust engine")
+    """Legacy single check-in payload — kept for existing /attendance endpoint."""
+    emp_id: str = Field(..., min_length=1)
+    timestamp: str
+    location: Optional[str] = None
+    trust_risk: Optional[str] = "Low"
 
 
 class AttendanceResponse(BaseModel):
-    """Standard attendance record response."""
     id: str
     emp_id: str
     timestamp: str
@@ -24,11 +64,8 @@ class AttendanceResponse(BaseModel):
 
 
 class AttendanceBulkSync(BaseModel):
-    """Payload for syncing offline SQLite records in bulk."""
     records: List[dict]
 
-
-# ---------- Dashboard ----------
 
 class TrustStatistics(BaseModel):
     median_trust_score: int = 0
@@ -40,8 +77,6 @@ class DashboardMetrics(BaseModel):
     attendance_count: int = 0
     trust_statistics: TrustStatistics
 
-
-# ---------- Common ----------
 
 class HealthResponse(BaseModel):
     status: str

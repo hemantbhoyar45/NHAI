@@ -1,0 +1,8 @@
+# Treat ML model + binary assets as binary so Git never applies
+# line-ending (CRLF) conversion that corrupts them.
+*.tflite   binary
+*.onnx     binary
+*.pt       binary
+*.pth      binary
+*.bin      binary
+*.dat      binary

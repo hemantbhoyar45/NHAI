@@ -22,6 +22,9 @@ class DynamoDBClient:
         )
         self._attendance_table_name = settings.DYNAMODB_ATTENDANCE_TABLE
         self._trust_table_name = settings.DYNAMODB_TRUST_TABLE
+        self._employee_table_name = settings.DYNAMODB_EMPLOYEE_TABLE
+        self._device_table_name = settings.DYNAMODB_DEVICE_TABLE
+        self._audit_table_name = settings.DYNAMODB_AUDIT_TABLE
 
     @property
     def attendance_table(self):
@@ -30,6 +33,18 @@ class DynamoDBClient:
     @property
     def trust_table(self):
         return self._resource.Table(self._trust_table_name)
+
+    @property
+    def employee_table(self):
+        return self._resource.Table(self._employee_table_name)
+
+    @property
+    def device_table(self):
+        return self._resource.Table(self._device_table_name)
+
+    @property
+    def audit_table(self):
+        return self._resource.Table(self._audit_table_name)
 
 
 # Singleton instance — lazily created in dependency injection

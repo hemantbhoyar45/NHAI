@@ -8,19 +8,25 @@ import * as Crypto from 'expo-crypto';
  */
 export async function calculateRecordHash(prevHash: string, recordFields: any): Promise<string> {
   try {
-    // 1. Create a canonical string representation of the new record
-    // Ensure keys are sorted if necessary for strict determinism across devices
-    const canonicalString = JSON.stringify(recordFields, Object.keys(recordFields).sort());
+    const payload = [
+      recordFields.record_id,
+      recordFields.employee_id,
+      recordFields.device_id,
+      recordFields.timestamp,
+      recordFields.geo.lat.toFixed(6),
+      recordFields.geo.lng.toFixed(6),
+      recordFields.geo.accuracy_m.toFixed(2),
+      recordFields.trust_score.toString(),
+      recordFields.face_match_score.toFixed(4),
+      recordFields.liveness_score.toFixed(4),
+      recordFields.liveness_mode,
+      prevHash
+    ].join('|');
     
-    // 2. Chain with the previous hash
-    const combined = prevHash + canonicalString;
-    
-    // 3. Cryptographic digest
     const hash = await Crypto.digestStringAsync(
       Crypto.CryptoDigestAlgorithm.SHA256,
-      combined
+      payload
     );
-    
     return hash;
   } catch (e) {
     console.error("Failed to generate cryptographic hash chain:", e);

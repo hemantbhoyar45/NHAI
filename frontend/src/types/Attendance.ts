@@ -1,18 +1,24 @@
-export interface AttendanceRecord {
-  record_id: string;
-  employee_id: string;
-  device_id: string;
-  timestamp: string;
-  geo: {
-    lat: number;
-    lng: number;
-    accuracy_m: number;
-  };
-  trust_score: number;
-  face_match_score: number;
-  liveness_score: number;
-  liveness_mode: 'passive' | 'passive+active';
-  prev_hash: string;
-  record_hash: string;
-  sync_status: 'pending' | 'synced' | 'verified';
-}
+/**
+ * frontend/src/types/Attendance.ts
+ * Re-exports from shared contracts. Use shared types directly going forward.
+ * Kept for backward compatibility with existing imports.
+ */
+export type {
+  AttendanceRecord,
+  Geo,
+  LivenessMode,
+  SyncStatus,
+  SyncBatchItem,
+  SyncRequest,
+  SyncResponse,
+  AttendanceQuery,
+} from '../../../shared/types/attendance';
+
+export {
+  AttendanceRecordSchema,
+  GeoSchema,
+  SyncRequestSchema,
+  SyncResponseSchema,
+  SyncStatusSchema,
+  LivenessModeSchema,
+} from '../../../shared/types/attendance';

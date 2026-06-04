@@ -61,7 +61,7 @@ export default function TrustScoreScreen({ route, navigation }: any) {
 
       <TouchableOpacity 
         style={styles.doneBtn} 
-        onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Dashboard' }] })}
+        onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
       >
         <Text style={styles.btnText}>Complete Attendance Check-In</Text>
       </TouchableOpacity>

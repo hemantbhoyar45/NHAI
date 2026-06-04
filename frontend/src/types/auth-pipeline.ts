@@ -1,3 +1,14 @@
+/**
+ * frontend/src/types/auth-pipeline.ts
+ * Mobile-only pipeline state enums + vision types.
+ * TrustScoreResult is now imported from shared (single source of truth).
+ */
+
+// Re-export TrustScoreResult from shared so existing imports don't break
+export type { TrustScoreResult, TrustCategory } from '../../../shared/types/trust';
+
+// ── Pipeline state machine ────────────────────────────────────────────────────
+
 export enum AuthState {
   IDLE = 'IDLE',
   DETECTING = 'DETECTING',
@@ -6,8 +17,10 @@ export enum AuthState {
   EXTRACTING_FEATURES = 'EXTRACTING_FEATURES',
   MATCHING = 'MATCHING',
   CALCULATING_TRUST = 'CALCULATING_TRUST',
-  DECISION = 'DECISION'
+  DECISION = 'DECISION',
 }
+
+// ── Vision / geometry types (mobile-only, not in shared) ─────────────────────
 
 export interface BoundingBox {
   x: number;
@@ -23,10 +36,4 @@ export interface FaceLandmarks {
   mouthCenter: { x: number; y: number };
   leftEar: { x: number; y: number };
   rightEar: { x: number; y: number };
-}
-
-export interface TrustScoreResult {
-  score: number;
-  category: 'HIGH_TRUST' | 'ESCALATE' | 'REJECT';
-  reasons: string[];
 }

@@ -1,60 +1,75 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 import VisionCameraView from '../../components/VisionCameraView';
 import PipelineHUD from '../../components/PipelineHUD';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { modelManager } from '../../services/ml/ModelManager';
 import { useAuthPipelineStore } from '../../store/authPipelineStore';
 import { AttendanceLedger } from '../../features/ledger/AttendanceLedger';
+import { BiometricVault, EnrolledWorker } from '../../features/storage/BiometricVault';
+import { useLocation } from '../../hooks/useLocation';
+import { KeystoreService } from '../../security/KeystoreService';
 
-export default function FaceAuthentication({ route, navigation }: any) {
-  const { empId = 'NHAI-TEST-981' } = route?.params || {};
+export default function FaceAuthentication({ navigation }: any) {
   const [isInitializing, setIsInitializing] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
-  
+  const [worker, setWorker] = useState<EnrolledWorker | null>(null);
+
   // Listen to Trust Results
   const trustResult = useAuthPipelineStore(state => state.trustResult);
+  const committedRef = useRef(false);
+
+  // Real GPS capture — starts immediately on mount
+  const { location: gpsLocation } = useLocation();
 
   useEffect(() => {
     let mounted = true;
-    
-    const initModels = async () => {
+    useAuthPipelineStore.getState().reset();
+
+    const init = async () => {
       try {
-        await modelManager.initialize();
-        if (mounted) setIsInitializing(false);
+        // Load models and the enrolled template in parallel.
+        const [, enrolled] = await Promise.all([
+          modelManager.initialize(),
+          BiometricVault.getMostRecent(),
+        ]);
+        if (!mounted) return;
+        setWorker(enrolled);
+        setIsInitializing(false);
       } catch (err) {
         if (mounted) {
-          setInitError("Failed to load ML models. Ensure models are bundled.");
+          setInitError('Failed to load ML models. Ensure models are bundled.');
           setIsInitializing(false);
         }
       }
     };
 
-    initModels();
+    init();
     return () => { mounted = false; };
   }, []);
 
-  // Ledger Writing Effect
+  // Ledger Writing Effect — commit attendance for the verified worker.
   useEffect(() => {
-    if (trustResult && trustResult.category === 'HIGH_TRUST') {
+    if (trustResult && trustResult.category === 'HIGH_TRUST' && worker && !committedRef.current) {
+      committedRef.current = true;
       const commitAttendance = async () => {
         try {
-          // Dummy Offline GPS location for now
-          const geo = { lat: 28.7041, lng: 77.1025, accuracy: 10 };
-          await AttendanceLedger.writeSecureRecord(empId, trustResult, geo);
-          
-          // Delay to let worker see the success HUD before popping
+          // Use real GPS if available, fall back to site default (G4 — offline GPS)
+          const geo = gpsLocation ?? { lat: 28.7041, lng: 77.1025, accuracy: 999 };
+          const deviceId = await KeystoreService.getDeviceId();
+          await AttendanceLedger.writeSecureRecord(worker.empId, deviceId, trustResult, geo);
           setTimeout(() => {
             navigation.navigate('Main', { screen: 'History' });
             useAuthPipelineStore.getState().reset();
           }, 1500);
         } catch (e) {
-          console.error("Ledger Commit Failed", e);
+          console.error('Ledger Commit Failed', e);
         }
       };
       commitAttendance();
     }
-  }, [trustResult, navigation, empId]);
+  }, [trustResult, navigation, worker, gpsLocation]);
+
 
   if (isInitializing) {
     return (
@@ -68,7 +83,26 @@ export default function FaceAuthentication({ route, navigation }: any) {
   if (initError) {
     return (
       <View style={styles.loadingContainer}>
-        <Text style={{color: '#ef4444'}}>{initError}</Text>
+        <Text style={{ color: '#ef4444' }}>{initError}</Text>
+      </View>
+    );
+  }
+
+  // No enrolled template — verification is impossible until someone enrolls.
+  if (!worker) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.emptyTitle}>No Enrolled Worker</Text>
+        <Text style={styles.emptyText}>
+          Enroll a worker's face before marking attendance. Verification runs a 1:1
+          match against the stored biometric template.
+        </Text>
+        <TouchableOpacity
+          style={styles.enrollBtn}
+          onPress={() => navigation.navigate('Consent')}
+        >
+          <Text style={styles.enrollBtnText}>Enroll New Employee</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -76,8 +110,11 @@ export default function FaceAuthentication({ route, navigation }: any) {
   return (
     <ErrorBoundary>
       <View style={styles.container}>
-        <VisionCameraView />
+        <VisionCameraView mode="verify" referenceEmbedding={worker.embedding} />
         <PipelineHUD />
+        <View style={styles.subjectTag} pointerEvents="none">
+          <Text style={styles.subjectText}>Verifying: {worker.name || worker.empId}</Text>
+        </View>
       </View>
     </ErrorBoundary>
   );
@@ -89,15 +126,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   loadingContainer: {
-    flex: 1, 
+    flex: 1,
     backgroundColor: '#0f172a',
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
+    padding: 30,
   },
   loadingText: {
     color: '#94a3b8',
     marginTop: 15,
     fontSize: 16,
-    fontWeight: '600'
-  }
+    fontWeight: '600',
+  },
+  emptyTitle: { color: '#ffffff', fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
+  emptyText: { color: '#94a3b8', fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  enrollBtn: { backgroundColor: '#6366f1', paddingHorizontal: 30, paddingVertical: 14, borderRadius: 30 },
+  enrollBtnText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
+  subjectTag: {
+    position: 'absolute', bottom: 40, alignSelf: 'center',
+    backgroundColor: 'rgba(15,23,42,0.85)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
+  },
+  subjectText: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
 });

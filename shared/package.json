@@ -1,0 +1,11 @@
+{
+  "name": "@netra/shared",
+  "version": "1.0.0",
+  "description": "Shared data contracts for NETRA AI (zod schemas + constants)",
+  "main": "index.ts",
+  "types": "index.ts",
+  "private": true,
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}

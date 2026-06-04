@@ -2,8 +2,8 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import DashboardScreen from '../screens/DashboardScreen';
-import AttendanceHistory from '../screens/Attendance/AttendanceHistory';
-import SyncStatusScreen from '../screens/SyncStatusScreen'; // We will create this next
+import AttendanceScreen from '../screens/Attendance/AttendanceScreen';
+import SyncStatusScreen from '../screens/SyncStatusScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -13,8 +13,8 @@ export default function MainTabs() {
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => {
           let iconName: any;
-          if (route.name === 'Check-In') iconName = 'camera';
-          else if (route.name === 'History') iconName = 'list';
+          if (route.name === 'Home') iconName = 'home';
+          else if (route.name === 'Attendance') iconName = 'calendar';
           else if (route.name === 'Sync') iconName = 'cloud-upload';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
@@ -25,9 +25,10 @@ export default function MainTabs() {
         headerTintColor: '#ffffff',
       })}
     >
-      <Tab.Screen name="Check-In" component={DashboardScreen} />
-      <Tab.Screen name="History" component={AttendanceHistory} />
+      <Tab.Screen name="Home" component={DashboardScreen} />
+      <Tab.Screen name="Attendance" component={AttendanceScreen} />
       <Tab.Screen name="Sync" component={SyncStatusScreen} />
     </Tab.Navigator>
   );
 }
+

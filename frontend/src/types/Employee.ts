@@ -1,9 +1,17 @@
-export interface Employee {
-  employee_id: string;
-  name: string;
-  face_embedding?: number[];
-  embedding_version: string;
-  enrolled_at: string;
-  consent_at: string;
-  status: 'active' | 'suspended';
-}
+/**
+ * frontend/src/types/Employee.ts
+ * Re-exports from shared contracts.
+ */
+export type {
+  Employee,
+  EmployeeStatus,
+  EnrollRequest,
+  EnrollResponse,
+} from '../../../shared/types/employee';
+
+export {
+  EmployeeSchema,
+  EmployeeStatusSchema,
+  EnrollRequestSchema,
+  EnrollResponseSchema,
+} from '../../../shared/types/employee';

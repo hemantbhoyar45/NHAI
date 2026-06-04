@@ -1,19 +1,46 @@
-import React from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { AttendanceLedger, AttendanceLedgerRow } from '../../features/ledger/AttendanceLedger';
+
+function formatTime(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: '', time: iso };
+  const date = d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return { date, time };
+}
+
+function syncColor(status: string) {
+  if (status === 'verified') return '#10b981';
+  if (status === 'synced') return '#6366f1';
+  return '#f59e0b'; // pending
+}
 
 export default function AttendanceHistory() {
-  // Simulated offline hash-chained ledger
-  const logs = [
-    { id: '1', emp: 'NHAI-2026-981', time: '10:05 AM', date: '03 Jun', trust: 92, sync: 'verified', hash: '8f2a1b3c' },
-    { id: '2', emp: 'NHAI-2026-104', time: '09:54 AM', date: '03 Jun', trust: 85, sync: 'synced', hash: '5e4d2a1b' },
-    { id: '3', emp: 'NHAI-2026-550', time: '09:48 AM', date: '03 Jun', trust: 64, sync: 'pending', hash: '7c9f3e4d' }
-  ];
+  const [logs, setLogs] = useState<AttendanceLedgerRow[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
-  const getSyncColor = (status: string) => {
-    if (status === 'verified') return '#10b981'; // Green
-    if (status === 'synced') return '#6366f1'; // Indigo
-    return '#f59e0b'; // Amber
-  };
+  const load = useCallback(async () => {
+    try {
+      const rows = await AttendanceLedger.getRecords();
+      setLogs(rows);
+    } catch (e) {
+      console.error('[History] failed to load ledger', e);
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
+
+  // Reload every time the tab gains focus so new check-ins appear immediately.
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
 
   return (
     <View style={styles.container}>
@@ -23,27 +50,44 @@ export default function AttendanceHistory() {
 
       <FlatList
         data={logs}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.record_id}
         contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.cardRow}>
-              <Text style={styles.empId}>{item.emp}</Text>
-              <View style={[styles.badge, { backgroundColor: getSyncColor(item.sync) }]}>
-                <Text style={styles.badgeText}>{item.sync}</Text>
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6366f1" />
+        }
+        ListEmptyComponent={
+          loaded ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>No attendance records yet.</Text>
+              <Text style={styles.emptySub}>Mark attendance to create the first ledger block.</Text>
+            </View>
+          ) : null
+        }
+        renderItem={({ item, index }) => {
+          const { date, time } = formatTime(item.timestamp);
+          const isGenesis = item.prev_hash === 'genesis_hash_0000000000';
+          return (
+            <View style={styles.card}>
+              <View style={styles.cardRow}>
+                <Text style={styles.empId}>{item.employee_id}</Text>
+                <View style={[styles.badge, { backgroundColor: syncColor(item.sync_status) }]}>
+                  <Text style={styles.badgeText}>{item.sync_status}</Text>
+                </View>
+              </View>
+
+              <View style={styles.metaRow}>
+                <Text style={styles.metaText}>{date} • {time}</Text>
+                <Text style={styles.metaText}>Trust Score: <Text style={styles.trustScore}>{item.trust_score}</Text></Text>
+              </View>
+
+              <View style={styles.hashBox}>
+                <Text style={styles.hashText}>
+                  SHA-256: {(item.record_hash || '').substring(0, 8)} → Link: {isGenesis ? 'Genesis' : 'Linked'}
+                </Text>
               </View>
             </View>
-            
-            <View style={styles.metaRow}>
-              <Text style={styles.metaText}>{item.date} • {item.time}</Text>
-              <Text style={styles.metaText}>Trust Score: <Text style={styles.trustScore}>{item.trust}</Text></Text>
-            </View>
-
-            <View style={styles.hashBox}>
-              <Text style={styles.hashText}>SHA-256: {item.hash} → Link: {item.id === '1' ? 'Genesis' : 'Linked'}</Text>
-            </View>
-          </View>
-        )}
+          );
+        }}
       />
     </View>
   );
@@ -53,7 +97,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0f172a' },
   chainBanner: { backgroundColor: '#1e293b', padding: 12, alignItems: 'center', borderBottomWidth: 1, borderColor: '#334155' },
   chainBannerText: { color: '#10b981', fontSize: 12, fontWeight: 'bold' },
-  list: { padding: 16 },
+  list: { padding: 16, flexGrow: 1 },
   card: { backgroundColor: '#1e293b', padding: 14, borderRadius: 8, marginBottom: 14, borderWidth: 1, borderColor: '#334155' },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   empId: { fontSize: 15, fontWeight: 'bold', color: '#ffffff' },
@@ -63,5 +107,8 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 12, color: '#64748b' },
   trustScore: { color: '#ffffff', fontWeight: 'bold' },
   hashBox: { backgroundColor: '#0f172a', padding: 6, borderRadius: 4 },
-  hashText: { fontFamily: 'monospace', fontSize: 10, color: '#475569' }
+  hashText: { fontFamily: 'monospace', fontSize: 10, color: '#475569' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
+  emptyText: { color: '#94a3b8', fontSize: 15, fontWeight: '600' },
+  emptySub: { color: '#475569', fontSize: 12, marginTop: 8, textAlign: 'center' },
 });

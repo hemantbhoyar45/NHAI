@@ -1,62 +1,84 @@
+/**
+ * TrustScoreEngine.ts
+ * Deterministic trust score computation (§11).
+ * G6: Authoritative on-device — server stores, never recomputes.
+ * G13: All weights/thresholds from shared constants, never inline.
+ */
 import { TrustScoreResult } from '../../types/auth-pipeline';
+import {
+  TRUST_BANDS,
+  TRUST_WEIGHTS,
+  FACE_SIMILARITY_THRESHOLD,
+  WEIGHTS_VERSION,
+} from '../../../../shared/constants/trustBands';
 
-export const TRUST_THRESHOLDS = {
-  FACE_SIMILARITY_BASE: 0.36, // EdgeFace calibrated threshold
-  ACCEPT_BAND: 80,
-  REJECT_BAND: 60,
-};
-
-export const TRUST_WEIGHTS = {
-  FACE: 0.45,
-  LIVENESS: 0.35,
-  DEVICE: 0.20,
-};
+// Re-export so other modules can import thresholds from one place
+export { TRUST_BANDS, TRUST_WEIGHTS, FACE_SIMILARITY_THRESHOLD };
 
 /**
- * Normalizes a cosine similarity score around the calibrated threshold.
+ * Maps a raw cosine similarity value to a 0–1 normalized face score.
+ * Below threshold: penalized heavily; above: linear reward up to 1.
  */
-function mapToScore(faceSimilarity: number, threshold: number): number {
-  if (faceSimilarity < threshold) {
-    // Punish heavily if below threshold
-    return Math.max(0, (faceSimilarity / threshold) * 0.5);
+function normalizeFaceScore(similarity: number, threshold: number): number {
+  'worklet';
+  if (similarity < threshold) {
+    return Math.max(0, (similarity / threshold) * 0.5);
   }
-  // Reward linearly above threshold
-  const score = 0.5 + ((faceSimilarity - threshold) / (1 - threshold)) * 0.5;
-  return Math.min(1, score);
+  return Math.min(1, 0.5 + ((similarity - threshold) / (1 - threshold)) * 0.5);
 }
 
+/**
+ * Computes the deterministic §11 Trust Score.
+ * All inputs 0–1. Returns score 0–100 + category + component breakdown.
+ *
+ * @param faceSimilarity  Cosine similarity from EdgeFace 1:1 match
+ * @param livenessScore   Passive (or passive+active) liveness probability
+ * @param deviceTrust     1.0 = fully bound device; lower if recently re-bound
+ * @param behaviorScore   Phase 2: behaviorScore from AnomalyDetector; MVP = 1.0
+ */
 export const calculateTrust = (
   faceSimilarity: number,
   livenessScore: number,
-  deviceTrust: number
+  deviceTrust: number,
+  behaviorScore: number = 1.0,
 ): TrustScoreResult => {
-  const normalizedFace = mapToScore(faceSimilarity, TRUST_THRESHOLDS.FACE_SIMILARITY_BASE);
+  'worklet';
+
+  const normalizedFace = normalizeFaceScore(faceSimilarity, FACE_SIMILARITY_THRESHOLD);
 
   const score = Math.round(
     100 * (
-      TRUST_WEIGHTS.FACE * normalizedFace +
-      TRUST_WEIGHTS.LIVENESS * livenessScore +
-      TRUST_WEIGHTS.DEVICE * deviceTrust
+      TRUST_WEIGHTS.FACE      * normalizedFace  +
+      TRUST_WEIGHTS.LIVENESS  * livenessScore   +
+      TRUST_WEIGHTS.DEVICE    * deviceTrust      +
+      TRUST_WEIGHTS.BEHAVIOR  * behaviorScore
     )
   );
 
   let category: 'HIGH_TRUST' | 'ESCALATE' | 'REJECT';
-  if (score >= TRUST_THRESHOLDS.ACCEPT_BAND) {
+  if (score >= TRUST_BANDS.ACCEPT) {
     category = 'HIGH_TRUST';
-  } else if (score >= TRUST_THRESHOLDS.REJECT_BAND) {
+  } else if (score >= TRUST_BANDS.ESCALATE) {
     category = 'ESCALATE';
   } else {
     category = 'REJECT';
   }
 
   const reasons: string[] = [];
-  if (normalizedFace < 0.6) reasons.push('Low face similarity');
-  if (livenessScore < 0.8) reasons.push('Borderline liveness');
-  if (deviceTrust < 1.0) reasons.push('Untrusted or newly bound device');
+  if (normalizedFace < 0.6)  reasons.push('Low face similarity');
+  if (livenessScore < 0.75)  reasons.push('Borderline liveness score');
+  if (deviceTrust < 1.0)     reasons.push('Untrusted or newly bound device');
+  if (behaviorScore < 0.7)   reasons.push('Behavioral anomaly detected');
 
   return {
     score,
     category,
-    reasons
+    components: {
+      face: normalizedFace,
+      liveness: livenessScore,
+      device: deviceTrust,
+      behavior: behaviorScore,
+    },
+    reasons,
   };
 };

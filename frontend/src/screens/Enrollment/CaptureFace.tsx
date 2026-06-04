@@ -1,74 +1,149 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import VisionCameraView from '../../components/VisionCameraView';
+import ErrorBoundary from '../../components/ErrorBoundary';
+import { modelManager } from '../../services/ml/ModelManager';
+import { BiometricVault } from '../../features/storage/BiometricVault';
+import { useAuthPipelineStore } from '../../store/authPipelineStore';
+import { employeeApi } from '../../api/employeeApi';
+import { KeystoreService } from '../../security/KeystoreService';
+
+const REQUIRED_SAMPLES = 5;
+
+/** Element-wise mean of N equal-length embeddings. */
+function averageEmbeddings(samples: number[][]): number[] {
+  const dims = samples[0].length;
+  const out = new Array(dims).fill(0);
+  for (const s of samples) {
+    for (let i = 0; i < dims; i++) out[i] += s[i];
+  }
+  for (let i = 0; i < dims; i++) out[i] /= samples.length;
+  return out;
+}
 
 export default function CaptureFace({ route, navigation }: any) {
   const { empId, name } = route.params || { empId: 'NHAI-TEST', name: 'Demo Worker' };
-  const [scanning, setScanning] = useState(false);
-  const [scanText, setScanText] = useState('Position face inside the oval');
-  
-  const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice('front');
+
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [count, setCount] = useState(0);
+  const [saving, setSaving] = useState(false);
+
+  const samplesRef = useRef<number[][]>([]);
+  const finalizedRef = useRef(false);
 
   useEffect(() => {
-    if (!hasPermission) requestPermission();
-  }, [hasPermission]);
+    let mounted = true;
+    useAuthPipelineStore.getState().reset();
+    (async () => {
+      try {
+        await modelManager.initialize();
+        if (mounted) setIsInitializing(false);
+      } catch {
+        if (mounted) {
+          setInitError('Failed to load ML models. Ensure models are bundled.');
+          setIsInitializing(false);
+        }
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
 
-  const startFaceScan = () => {
-    setScanning(true);
-    setScanText('Detecting face coordinates...');
-    
-    setTimeout(() => {
-      setScanText('Aligning features (5-point fit)...');
-    }, 1000);
+  const handleSample = (embedding: number[]) => {
+    if (finalizedRef.current) return;
+    samplesRef.current.push(embedding);
+    const n = samplesRef.current.length;
+    setCount(n);
 
-    setTimeout(() => {
-      setScanText('Generating 512-d EdgeFace vector...');
-    }, 2000);
-
-    setTimeout(() => {
-      setScanning(false);
-      alert(`Enrollment Complete for ${name}! Embedding encrypted and stored locally.`);
-      navigation.reset({ index: 0, routes: [{ name: 'Dashboard' }] });
-    }, 3200);
+    if (n >= REQUIRED_SAMPLES) {
+      finalizedRef.current = true;
+      finalizeEnrollment();
+    }
   };
 
-  if (!device) return <Text>No Camera Device Found</Text>;
+  const finalizeEnrollment = async () => {
+    setSaving(true);
+    try {
+      const template = averageEmbeddings(samplesRef.current);
+      await BiometricVault.saveEmbedding(empId, template, name);
+      
+      try {
+        const deviceId = await KeystoreService.getOrCreateDeviceKey();
+        await employeeApi.enroll({
+          employee_id: empId,
+          name: name,
+          device_id: deviceId,
+          device_public_key: 'MOCK_PUBLIC_KEY',
+        });
+        console.log('[Enrollment] Synced to backend');
+      } catch (apiError) {
+        console.warn('[Enrollment] Backend sync failed, will retry later.', apiError);
+        // Fallback: offline enrollment is accepted, sync handled later
+      }
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Main' }],
+      });
+    } catch (e) {
+      setInitError('Failed to save biometric template.');
+      setSaving(false);
+    }
+  };
+
+  if (isInitializing) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#6366f1" />
+        <Text style={styles.loadingText}>Initializing Neural Engine...</Text>
+      </View>
+    );
+  }
+
+  if (initError) {
+    return (
+      <View style={styles.center}>
+        <Text style={{ color: '#ef4444', textAlign: 'center', paddingHorizontal: 30 }}>{initError}</Text>
+      </View>
+    );
+  }
+
+  const progressText = saving
+    ? 'Encrypting & storing template...'
+    : `Hold still — capturing samples ${count}/${REQUIRED_SAMPLES}`;
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.instructions}>{scanText}</Text>
-      
-      <View style={styles.viewfinder}>
-        <Camera
-          style={StyleSheet.absoluteFill}
-          device={device}
-          isActive={true}
-        />
-        <View style={styles.ovalMask} />
-        {scanning && <View style={styles.scanLine} />}
+    <ErrorBoundary>
+      <View style={styles.container}>
+        <VisionCameraView mode="enroll" enrollSamples={REQUIRED_SAMPLES} onEnrollSample={handleSample} />
+
+        {/* Enrollment progress banner */}
+        <View style={styles.banner} pointerEvents="none">
+          <Text style={styles.bannerText}>{progressText}</Text>
+          <Text style={styles.metaText}>{name} | {empId}</Text>
+          <View style={styles.dots}>
+            {Array.from({ length: REQUIRED_SAMPLES }).map((_, i) => (
+              <View key={i} style={[styles.dot, i < count && styles.dotFilled]} />
+            ))}
+          </View>
+          {saving && <ActivityIndicator size="small" color="#10b981" style={{ marginTop: 12 }} />}
+        </View>
       </View>
-
-      <Text style={styles.workerMeta}>{name} | {empId}</Text>
-
-      {scanning ? (
-        <ActivityIndicator size="large" color="#6366f1" style={{ marginVertical: 20 }} />
-      ) : (
-        <TouchableOpacity style={styles.captureBtn} onPress={startFaceScan}>
-          <Text style={styles.btnText}>Start Photo Scan</Text>
-        </TouchableOpacity>
-      )}
-    </View>
+    </ErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 20, alignItems: 'center', justifyContent: 'space-between' },
-  instructions: { color: '#ffffff', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 20 },
-  viewfinder: { flex: 1, width: '100%', marginVertical: 30, backgroundColor: '#1e293b', borderRadius: 12, overflow: 'hidden', justifyContent: 'center', alignItems: 'center', position: 'relative' },
-  ovalMask: { width: 220, height: 300, borderRadius: 110, borderWidth: 2, borderStyle: 'dashed', borderColor: '#6366f1', opacity: 0.8 },
-  scanLine: { position: 'absolute', left: 0, right: 0, top: '40%', height: 3, backgroundColor: '#10b981', opacity: 0.8 },
-  workerMeta: { color: '#94a3b8', fontSize: 12, fontWeight: '600' },
-  captureBtn: { backgroundColor: '#6366f1', paddingHorizontal: 30, paddingVertical: 15, borderRadius: 30, marginBottom: 20 },
-  btnText: { color: '#ffffff', fontSize: 16, fontWeight: 'bold' }
+  container: { flex: 1, backgroundColor: '#000' },
+  center: { flex: 1, backgroundColor: '#0f172a', justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: '#94a3b8', marginTop: 15, fontSize: 16, fontWeight: '600' },
+  banner: {
+    position: 'absolute', top: 50, left: 20, right: 20,
+    backgroundColor: 'rgba(15,23,42,0.85)', padding: 16, borderRadius: 10, alignItems: 'center',
+  },
+  bannerText: { color: '#ffffff', fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
+  metaText: { color: '#94a3b8', fontSize: 12, fontWeight: '600', marginTop: 6 },
+  dots: { flexDirection: 'row', marginTop: 12 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#334155', marginHorizontal: 5 },
+  dotFilled: { backgroundColor: '#10b981' },
 });

@@ -35,6 +35,19 @@ class ModelManager {
         
         this.isLoaded = true;
         console.log("[ModelManager] All models loaded successfully.");
+
+        // TEMP: dump real tensor specs so we can write correct output parsing.
+        const dump = (name: string, m: any) => {
+          try {
+            console.log(`[ModelSpec] ${name} INPUTS:`, JSON.stringify(m.inputs));
+            console.log(`[ModelSpec] ${name} OUTPUTS:`, JSON.stringify(m.outputs));
+          } catch (e) {
+            console.log(`[ModelSpec] ${name} introspection failed:`, String(e));
+          }
+        };
+        dump('blazeFace', this.blazeFaceModel);
+        dump('edgeFace', this.edgeFaceModel);
+        dump('silentFace', this.silentFaceModel);
       } catch (error) {
         console.error("[ModelManager] Error loading models:", error);
         throw new Error("Failed to initialize ML models");

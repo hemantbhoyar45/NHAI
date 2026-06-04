@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     PORT: int = 8000
 
     # CORS
-    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8081"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8081,http://localhost:5173"
 
     # AWS
     AWS_REGION: str = "ap-south-1"
@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     AWS_SECRET_ACCESS_KEY: str = ""
     DYNAMODB_ATTENDANCE_TABLE: str = "NetraDB_AttendanceLogs"
     DYNAMODB_TRUST_TABLE: str = "NetraDB_TrustScores"
+    DYNAMODB_EMPLOYEE_TABLE: str = "NetraDB_Employees"
+    DYNAMODB_DEVICE_TABLE: str = "NetraDB_Devices"
+    DYNAMODB_AUDIT_TABLE: str = "NetraDB_AuditLogs"
 
     # Security
     API_SECRET_KEY: str = "change_me_in_production_32char_min"
