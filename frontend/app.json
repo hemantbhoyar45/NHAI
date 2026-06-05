@@ -16,8 +16,12 @@
     ],
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.nhaifrontend",
       "infoPlist": {
-        "NSCameraUsageDescription": "Netra AI needs access to your camera for face authentication."
+        "NSCameraUsageDescription": "Netra AI needs access to your camera for face authentication.",
+        "NSLocationWhenInUseUsageDescription": "Netra AI records the worksite location when marking attendance.",
+        "NSFaceIDUsageDescription": "Netra AI uses device biometrics to protect stored enrollment data.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

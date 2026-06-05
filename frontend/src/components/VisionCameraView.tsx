@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
+import { Camera, useCameraDevice, useCameraFormat, useCameraPermission } from 'react-native-vision-camera';
 import { FacePipelineOptions, useFacePipeline } from '../features/auth-pipeline/useFacePipeline';
 import MLOverlay from './MLOverlay';
 
@@ -9,6 +9,17 @@ export default function VisionCameraView(props: FacePipelineOptions) {
   const { hasPermission, requestPermission } = useCameraPermission();
   const [denied, setDenied] = useState(false);
   const { frameProcessor, faceBox, isAligned, spoofProbability } = useFacePipeline(props);
+
+  // Without a format, VisionCamera picks the camera's HIGHEST resolution (often
+  // 1080p/4K). Each frame is then a multi-MB buffer that the resize plugin
+  // copies per call — at the default 192 MB heap they pile up faster than GC can
+  // reclaim and the native resize allocation OOMs. Cap at 720p (the models only
+  // need 112×112, so a face filling the frame has ample detail) and prefer a
+  // lower max FPS so fewer frame buffers are in flight.
+  const format = useCameraFormat(device, [
+    { videoResolution: { width: 1280, height: 720 } },
+    { fps: 30 },
+  ]);
 
   // Request camera permission before the <Camera> is ever mounted.
   // Mounting <Camera isActive> without permission throws `camera-permission-denied`.
@@ -42,8 +53,14 @@ export default function VisionCameraView(props: FacePipelineOptions) {
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={true}
+        format={format}
+        fps={15}
         frameProcessor={frameProcessor}
-        pixelFormat="rgb" // required for TFLite models
+        // `yuv` is the native analyzer format and the cheapest per frame. The
+        // resize plugin reads it and outputs BGR float32 for the TFLite models
+        // (see the `pixelFormat: 'bgr'` resize calls in useFacePipeline), so the
+        // camera does NOT need to deliver rgb — that only inflated memory.
+        pixelFormat="yuv"
       />
       <MLOverlay
         faceBox={faceBox}
